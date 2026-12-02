@@ -73,6 +73,9 @@ if (password_verify($password, $user['password']) || $password === $user['passwo
                     <input type="password" id="clave" name="clave" required placeholder="••••••••">
                 </div>
                 <button type="submit" class="btn btn-primary">Ingresar</button>
+                <p style="text-align:center;margin-top:1rem;font-size:0.9rem;">
+    ¿Eres tutor nuevo? <a href="registro.php" style="color:#0284c7;font-weight:600;">Regístrate aquí</a>
+</p>
             </form>
             <p class="hint" style="margin-top: 1rem;">
                 <strong>Cuentas de prueba:</strong><br>
