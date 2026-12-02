@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/../auth.php';
 require_once __DIR__ . '/../db.php';
-requerirLogin(['recepcionista', 'admin']);
+requerirLogin(['recepcionista', 'admin', 'cliente']);
 
 $mensaje = '';
 $tipoMsg = '';
