@@ -23,7 +23,7 @@ $volver = isset($_SESSION['usuario_id']) ? 'menu_principal.php' : 'login.php';
     </header>
     <main style="max-width:860px;margin:2rem auto;padding:2rem;background:#fff;border-radius:16px;box-shadow:0 4px 16px rgba(0,0,0,0.06);">
         <h1 style="color:#0f172a;margin-bottom:0.5rem;">Políticas de Privacidad y Protección de Datos</h1>
-        <p style="color:#475569;margin-bottom:1.5rem;">En cumplimiento con la <strong>Ley N° 21.719</strong> (Chile), VetAgenda resguarda la información personal de tutores y pacientes.</p>
+        <p style="color:#475569;margin-bottom:1.5rem;">En cumplimiento con la <strong>Ley N° 21.719</strong> la cúal rige en Chile, VetAgenda resguarda la información personal de tutores y pacientes.</p>
         <h3>1. Finalidad del Tratamiento</h3>
         <p>Los datos solicitados (nombre, correo único, teléfono de 8 a 15 dígitos y datos de mascotas) se utilizan exclusivamente para agendamiento clínico, envío de recordatorios de citas e historial médico veterinario.</p>
         <h3>2. Consentimiento Informado</h3>
