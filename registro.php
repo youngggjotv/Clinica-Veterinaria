@@ -1,4 +1,5 @@
 <?php
+session_start();
 require_once 'db.php';
 
 $mensaje = '';
@@ -98,8 +99,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 $pdo->commit();
 
-                $mensaje = '¡Cuenta y mascota (' . htmlspecialchars($nombre_mascota) . ') registradas con éxito! Ya puede iniciar sesión usando su correo como Usuario.';
-                $tipo = 'success';
+               // Iniciar sesión automáticamente con el usuario recién creado
+                session_regenerate_id(true);
+                $_SESSION['usuario_id']    = $nextUserId;
+                $_SESSION['usuario']       = $correo;
+                $_SESSION['nombre']        = $nombre;
+                $_SESSION['correo']        = $correo;
+                $_SESSION['rol']           = 'cliente';
+                $_SESSION['tutor_id']      = $nextTutorId;
+                $_SESSION['mascota_nueva'] = $nombre_mascota;
+
+                header('Location: menu_cliente.php?bienvenido=1');
+                exit;
             }
         } catch (PDOException $e) {
             if ($pdo->inTransaction()) {
