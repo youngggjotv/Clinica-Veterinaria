@@ -25,11 +25,11 @@ $volver = isset($_SESSION['usuario_id']) ? 'menu_principal.php' : 'login.php';
         <h1 style="color:#0f172a;margin-bottom:0.5rem;">Políticas de Privacidad y Protección de Datos</h1>
         <p style="color:#475569;margin-bottom:1.5rem;">En cumplimiento con la <strong>Ley N° 21.719</strong> (Chile), VetAgenda resguarda la información personal de tutores y pacientes.</p>
         <h3>1. Finalidad del Tratamiento</h3>
-        <p>Los datos solicitados (nombre, correo único, teléfono de 8 a 15 dígitos y datos de mascotas) se utilizan exclusivamente para agendamiento clínico, envío de recordatorios de citas e historial médico veterinario[cite: 11, 13].</p>
+        <p>Los datos solicitados (nombre, correo único, teléfono de 8 a 15 dígitos y datos de mascotas) se utilizan exclusivamente para agendamiento clínico, envío de recordatorios de citas e historial médico veterinario.</p>
         <h3>2. Consentimiento Informado</h3>
-        <p>Todo registro requiere autorización explícita del tutor[cite: 11, 13]. Sin consentimiento activo el sistema bloquea el almacenamiento de datos.</p>
+        <p>Todo registro requiere autorización explícita del tutor. Sin consentimiento activo el sistema bloquea el almacenamiento de datos.</p>
         <h3>3. Derechos ARCO (Acceso, Rectificación, Cancelación y Oposición)</h3>
-        <p>El tutor puede solicitar la actualización o supresión definitiva de sus registros en recepción o desde su portal de cliente (RNF-01 / KAN-26)[cite: 13, 14].</p>
+        <p>El tutor puede solicitar la actualización o supresión definitiva de sus registros en recepción o desde su portal de cliente.</p>
     </main>
 </body>
 </html>
