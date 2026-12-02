@@ -229,21 +229,57 @@ label {
     color: var(--ink);
 }
 
-form input[type="text"],
-form input[type="email"],
-form input[type="password"] {
+/* === Layout general con footer pegado abajo === */
+html, body {
+    height: 100%;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* === Igualar campo Contraseña con Usuario en Login === */
+input[type="text"],
+input[type="email"],
+input[type="password"] {
+    width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 0.85rem 1rem !important;
+    font-size: 1rem !important;
+    font-family: inherit !important;
+    color: #0f172a !important;
+    background-color: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 10px !important;
+    margin-top: 0.4rem !important;
+    margin-bottom: 1.2rem !important;
+    display: block !important;
+}
+
+input[type="text"]:focus,
+input[type="email"]:focus,
+input[type="password"]:focus {
+    outline: none !important;
+    border-color: #0284c7 !important;
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15) !important;
+}
+
+/* === Footer fijo al fondo de la pantalla === */
+.footer-legal {
+    margin-top: auto;
     width: 100%;
     box-sizing: border-box;
-    padding: 0.7rem 0.9rem;
-    font-size: 0.95rem;
-    font-family: inherit;
-    color: #0f172a;
+    text-align: center;
+    padding: 1.2rem 1rem;
+    font-size: 0.85rem;
+    color: #64748b;
     background-color: #ffffff;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    margin-top: 0.35rem;
-    margin-bottom: 1rem;
-    transition: border-color 0.2s, box-shadow 0.2s;
+    border-top: 1px solid #e2e8f0;
+}
+
+.footer-legal a {
+    color: #0284c7;
+    font-weight: 600;
+    text-decoration: none;
 }
 
 form input[type="text"]:focus,
