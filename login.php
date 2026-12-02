@@ -38,9 +38,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <title>Iniciar Sesión - VetAgenda</title>
     <link rel="stylesheet" href="assets/style.css">
 </head>
-<footer class="footer-legal">
-    VetAgenda © 2026 · <a href="privacidad.php">Políticas de Privacidad (Ley N° 21.719)</a>
- </footer>
 <body>
     <header class="topbar">
         <div class="topbar-inner">
@@ -84,4 +81,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </section>
     </main>
 </body>
+<footer class="footer-legal">
+    VetAgenda © 2026 · <a href="privacidad.php">Políticas de Privacidad (Ley N° 21.719)</a>
+</footer>
 </html>
