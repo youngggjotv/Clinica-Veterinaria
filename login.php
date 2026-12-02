@@ -66,7 +66,7 @@ if (password_verify($password, $user['password']) || $password === $user['passwo
             <form method="POST">
                 <div class="form-group">
                     <label for="usuario">Usuario</label>
-                    <input type="text" id="usuario" name="usuario" required placeholder="recepcion / admin / cliente">
+                    <input type="text" id="usuario" name="usuario" required placeholder="usuario1">
                 </div>
                 <div class="form-group">
                     <label for="clave">Contraseña</label>
@@ -77,12 +77,6 @@ if (password_verify($password, $user['password']) || $password === $user['passwo
     ¿Eres tutor nuevo? <a href="registro.php" style="color:#0284c7;font-weight:600;">Regístrate aquí</a>
 </p>
             </form>
-            <p class="hint" style="margin-top: 1rem;">
-                <strong>Cuentas de prueba:</strong><br>
-                Recepción: <code>recepcion</code> / <code>recepcion123</code><br>
-                Admin: <code>admin</code> / <code>admin123</code><br>
-                Tutor: <code>cliente</code> / <code>cliente123</code>
-            </p>
         </section>
     </main>
 </body>
