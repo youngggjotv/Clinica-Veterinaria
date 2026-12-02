@@ -34,7 +34,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $colConsent = in_array('consentimiento', $colsTutores, true) ? 'consentimiento' : 'consentimiento_datos';
 
             $colsUsuarios = $pdo->query("SHOW COLUMNS FROM usuarios")->fetchAll(PDO::FETCH_COLUMN);
-            // Busca la columna de acceso: usuario, correo, email o username
+            
+            // Columna de usuario/login
             $colLoginUser = 'usuario';
             foreach (['usuario', 'correo', 'email', 'username'] as $candidata) {
                 if (in_array($candidata, $colsUsuarios, true)) {
@@ -42,6 +43,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     break;
                 }
             }
+
+            // Columna de contraseña
+            $colPassUser = 'clave';
+            foreach (['password', 'clave', 'contrasena', 'password_hash', 'pass'] as $candidataPass) {
+                if (in_array($candidataPass, $colsUsuarios, true)) {
+                    $colPassUser = $candidataPass;
+                    break;
+                }
+            }
+
             $tieneNombreUser = in_array('nombre', $colsUsuarios, true);
 
             // 2. Verificar que no exista el correo/usuario
@@ -64,10 +75,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // 4. Crear usuario asociado con rol 'cliente'
                 $hash = password_hash($password, PASSWORD_DEFAULT);
                 if ($tieneNombreUser) {
-                    $insUser = $pdo->prepare("INSERT INTO usuarios (nombre, {$colLoginUser}, password, rol) VALUES (?, ?, ?, 'cliente')");
+                    $insUser = $pdo->prepare("INSERT INTO usuarios (nombre, {$colLoginUser}, {$colPassUser}, rol) VALUES (?, ?, ?, 'cliente')");
                     $insUser->execute([$nombre, $correo, $hash]);
                 } else {
-                    $insUser = $pdo->prepare("INSERT INTO usuarios ({$colLoginUser}, password, rol) VALUES (?, ?, 'cliente')");
+                    $insUser = $pdo->prepare("INSERT INTO usuarios ({$colLoginUser}, {$colPassUser}, rol) VALUES (?, ?, 'cliente')");
                     $insUser->execute([$correo, $hash]);
                 }
 
