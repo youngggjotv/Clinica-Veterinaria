@@ -37,6 +37,9 @@ $citas = $pdo->query("
                     <small>Portal del Tutor · <?= htmlspecialchars($user['nombre']) ?></small>
                 </span>
             </a>
+            <a href="reportes/historial_paciente.php" class="btn" style="background:#0284c7;color:#fff;padding:0.6rem 1rem;border-radius:8px;text-decoration:none;">
+                Ver Historial de mis Mascotas
+            </a>
             <a href="logout.php" class="topbar-note" style="color:#fff; text-decoration:none;">Cerrar sesión</a>
         </div>
     </header>
