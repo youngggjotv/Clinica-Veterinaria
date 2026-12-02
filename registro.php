@@ -8,11 +8,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $nombre = trim($_POST['nombre'] ?? '');
     $correo = trim($_POST['correo'] ?? '');
     $telefono = preg_replace('/\s+/', '', $_POST['telefono'] ?? '');
+    $nombre_mascota = trim($_POST['nombre_mascota'] ?? '');
+    $especie = trim($_POST['especie'] ?? '');
     $password = $_POST['password'] ?? '';
     $consentimiento = isset($_POST['consentimiento']) ? 1 : 0;
 
     if ($nombre === '') {
         $mensaje = 'Ingrese su nombre completo.';
+        $tipo = 'error';
+    } elseif ($nombre_mascota === '' || $especie === '') {
+        $mensaje = 'Ingrese el nombre y la especie de su mascota.';
         $tipo = 'error';
     } elseif (!$consentimiento) {
         $mensaje = 'Debe aceptar las Políticas de Privacidad (Ley N° 21.719) para registrarse.';
@@ -28,14 +33,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $tipo = 'error';
     } else {
         try {
-            // 1. Detectar columnas reales de tutores y usuarios
+            // 1. Detectar columnas reales de tutores, usuarios y mascotas
             $colsTutores = $pdo->query("SHOW COLUMNS FROM tutores")->fetchAll(PDO::FETCH_COLUMN);
             $colCorreoTutor = in_array('correo', $colsTutores, true) ? 'correo' : 'email';
             $colConsent = in_array('consentimiento', $colsTutores, true) ? 'consentimiento' : 'consentimiento_datos';
 
             $colsUsuarios = $pdo->query("SHOW COLUMNS FROM usuarios")->fetchAll(PDO::FETCH_COLUMN);
-            
-            // Columna de usuario/login
             $colLoginUser = 'usuario';
             foreach (['usuario', 'correo', 'email', 'username'] as $candidata) {
                 if (in_array($candidata, $colsUsuarios, true)) {
@@ -44,7 +47,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
 
-            // Columna de contraseña
             $colPassUser = 'clave';
             foreach (['password', 'clave', 'contrasena', 'password_hash', 'pass'] as $candidataPass) {
                 if (in_array($candidataPass, $colsUsuarios, true)) {
@@ -52,8 +54,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     break;
                 }
             }
-
             $tieneNombreUser = in_array('nombre', $colsUsuarios, true);
+
+            $colsMascotas = $pdo->query("SHOW COLUMNS FROM mascotas")->fetchAll(PDO::FETCH_COLUMN);
+            $colFkTutor = in_array('id_tutor', $colsMascotas, true) ? 'id_tutor' : 'tutor_id';
 
             // 2. Verificar que no exista el correo/usuario
             $stmt = $pdo->prepare("SELECT COUNT(*) FROM tutores WHERE {$colCorreoTutor} = ?");
@@ -71,8 +75,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // 3. Insertar tutor con consentimiento Ley 21.719
                 $insTutor = $pdo->prepare("INSERT INTO tutores (nombre, {$colCorreoTutor}, telefono, {$colConsent}) VALUES (?, ?, ?, ?)");
                 $insTutor->execute([$nombre, $correo, $telefono, 1]);
+                $idTutorNuevo = $pdo->lastInsertId();
 
-                // 4. Crear usuario asociado con rol 'cliente'
+                // 4. Insertar mascota vinculada al tutor recién creado
+                $insMascota = $pdo->prepare("INSERT INTO mascotas ({$colFkTutor}, nombre, especie) VALUES (?, ?, ?)");
+                $insMascota->execute([$idTutorNuevo, $nombre_mascota, $especie]);
+
+                // 5. Crear usuario asociado con rol 'cliente'
                 $hash = password_hash($password, PASSWORD_DEFAULT);
                 if ($tieneNombreUser) {
                     $insUser = $pdo->prepare("INSERT INTO usuarios (nombre, {$colLoginUser}, {$colPassUser}, rol) VALUES (?, ?, ?, 'cliente')");
@@ -84,7 +93,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 $pdo->commit();
 
-                $mensaje = '¡Cuenta creada con éxito! Ya puede iniciar sesión usando su correo como Usuario.';
+                $mensaje = '¡Cuenta y mascota (' . htmlspecialchars($nombre_mascota) . ') registradas con éxito! Ya puede iniciar sesión usando su correo como Usuario.';
                 $tipo = 'success';
             }
         } catch (PDOException $e) {
@@ -119,7 +128,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             background: #ffffff;
             padding: 2.2rem;
             border-radius: 16px;
-            max-width: 440px;
+            max-width: 460px;
             width: 100%;
             box-shadow: 0 4px 20px rgba(15, 23, 42, 0.08);
             border: 1px solid #e2e8f0;
@@ -128,19 +137,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         .register-header img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; }
         .register-header h2 { margin: 0.6rem 0 0.2rem; color: #0f172a; font-size: 1.45rem; }
         .register-header p { margin: 0; color: #64748b; font-size: 0.9rem; }
-        .form-group { margin-bottom: 1rem; }
+        .section-title {
+            font-size: 0.82rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #0284c7;
+            margin: 1.2rem 0 0.7rem;
+            padding-bottom: 0.3rem;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.75rem;
+        }
+        .form-group { margin-bottom: 0.95rem; }
         .form-group label { display: block; font-size: 0.88rem; font-weight: 600; color: #334155; margin-bottom: 0.35rem; }
         .form-group input[type="text"],
         .form-group input[type="email"],
-        .form-group input[type="password"] {
+        .form-group input[type="password"],
+        .form-group select {
             width: 100%;
             padding: 0.68rem 0.85rem;
             border: 1px solid #cbd5e1;
             border-radius: 8px;
             font-size: 0.95rem;
+            background: #ffffff;
             box-sizing: border-box;
         }
-        .form-group input:focus { outline: none; border-color: #0284c7; box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15); }
+        .form-group input:focus,
+        .form-group select:focus { outline: none; border-color: #0284c7; box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15); }
         .consent-box {
             display: flex;
             gap: 10px;
@@ -174,7 +201,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <div class="register-header">
             <img src="assets/logo.png?v=2" alt="Logo VetAgenda" onerror="this.style.display='none'">
             <h2>Crear Cuenta de Tutor</h2>
-            <p>Regístrate para consultar tus mascotas y citas</p>
+            <p>Registra tus datos y los de tu mascota en VetAgenda</p>
         </div>
 
         <?php if ($mensaje): ?>
@@ -184,13 +211,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php endif; ?>
 
         <form method="POST" autocomplete="off">
+            <div class="section-title">Datos del Tutor</div>
+
             <div class="form-group">
                 <label for="nombre">Nombre completo</label>
                 <input type="text" id="nombre" name="nombre" value="<?= htmlspecialchars($_POST['nombre'] ?? '') ?>" placeholder="Ej: Camila Soto" required>
             </div>
 
             <div class="form-group">
-                <label for="correo">Correo electrónico único</label>
+                <label for="correo">Correo electrónico único (será tu Usuario)</label>
                 <input type="email" id="correo" name="correo" value="<?= htmlspecialchars($_POST['correo'] ?? '') ?>" placeholder="correo@ejemplo.cl" required>
             </div>
 
@@ -204,6 +233,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <input type="password" id="password" name="password" placeholder="••••••••" required>
             </div>
 
+            <div class="section-title">Datos de la Mascota</div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="nombre_mascota">Nombre de la mascota</label>
+                    <input type="text" id="nombre_mascota" name="nombre_mascota" value="<?= htmlspecialchars($_POST['nombre_mascota'] ?? '') ?>" placeholder="Ej: Luna" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="especie">Especie</label>
+                    <select id="especie" name="especie" required>
+                        <option value="">Seleccione...</option>
+                        <option value="Perro" <?= ($_POST['especie'] ?? '') === 'Perro' ? 'selected' : '' ?>>Perro</option>
+                        <option value="Gato" <?= ($_POST['especie'] ?? '') === 'Gato' ? 'selected' : '' ?>>Gato</option>
+                        <option value="Ave" <?= ($_POST['especie'] ?? '') === 'Ave' ? 'selected' : '' ?>>Ave</option>
+                        <option value="Conejo" <?= ($_POST['especie'] ?? '') === 'Conejo' ? 'selected' : '' ?>>Conejo</option>
+                        <option value="Exótico" <?= ($_POST['especie'] ?? '') === 'Exótico' ? 'selected' : '' ?>>Exótico</option>
+                        <option value="Otro" <?= ($_POST['especie'] ?? '') === 'Otro' ? 'selected' : '' ?>>Otro</option>
+                    </select>
+                </div>
+            </div>
+
             <label class="consent-box">
                 <input type="checkbox" name="consentimiento" value="1" required>
                 <span>
@@ -212,7 +263,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </span>
             </label>
 
-            <button type="submit" class="btn-submit">Registrarme en VetAgenda</button>
+            <button type="submit" class="btn-submit">Registrarme y Guardar Mascota</button>
         </form>
 
         <div class="login-link">
