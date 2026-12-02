@@ -28,35 +28,52 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $tipo = 'error';
     } else {
         try {
-            // 1. Verificar correo único en tutores
-            $stmt = $pdo->prepare("SELECT COUNT(*) FROM tutores WHERE correo = ?");
+            // 1. Detectar columnas reales de tutores y usuarios
+            $colsTutores = $pdo->query("SHOW COLUMNS FROM tutores")->fetchAll(PDO::FETCH_COLUMN);
+            $colCorreoTutor = in_array('correo', $colsTutores, true) ? 'correo' : 'email';
+            $colConsent = in_array('consentimiento', $colsTutores, true) ? 'consentimiento' : 'consentimiento_datos';
+
+            $colsUsuarios = $pdo->query("SHOW COLUMNS FROM usuarios")->fetchAll(PDO::FETCH_COLUMN);
+            // Busca la columna de acceso: usuario, correo, email o username
+            $colLoginUser = 'usuario';
+            foreach (['usuario', 'correo', 'email', 'username'] as $candidata) {
+                if (in_array($candidata, $colsUsuarios, true)) {
+                    $colLoginUser = $candidata;
+                    break;
+                }
+            }
+            $tieneNombreUser = in_array('nombre', $colsUsuarios, true);
+
+            // 2. Verificar que no exista el correo/usuario
+            $stmt = $pdo->prepare("SELECT COUNT(*) FROM tutores WHERE {$colCorreoTutor} = ?");
             $stmt->execute([$correo]);
 
-            if ((int)$stmt->fetchColumn() > 0) {
+            $stmtU = $pdo->prepare("SELECT COUNT(*) FROM usuarios WHERE {$colLoginUser} = ?");
+            $stmtU->execute([$correo]);
+
+            if ((int)$stmt->fetchColumn() > 0 || (int)$stmtU->fetchColumn() > 0) {
                 $mensaje = 'Este correo electrónico ya se encuentra registrado en VetAgenda.';
                 $tipo = 'error';
             } else {
-                // Detectar nombre exacto de columnas en tutores y usuarios
-                $colsTutores = $pdo->query("SHOW COLUMNS FROM tutores")->fetchAll(PDO::FETCH_COLUMN);
-                $colConsent = in_array('consentimiento', $colsTutores, true) ? 'consentimiento' : 'consentimiento_datos';
-
-                $colsUsuarios = $pdo->query("SHOW COLUMNS FROM usuarios")->fetchAll(PDO::FETCH_COLUMN);
-                $colCorreoUser = in_array('correo', $colsUsuarios, true) ? 'correo' : 'email';
-
                 $pdo->beginTransaction();
 
-                // 2. Insertar tutor con consentimiento Ley 21.719
-                $insTutor = $pdo->prepare("INSERT INTO tutores (nombre, correo, telefono, {$colConsent}) VALUES (?, ?, ?, ?)");
+                // 3. Insertar tutor con consentimiento Ley 21.719
+                $insTutor = $pdo->prepare("INSERT INTO tutores (nombre, {$colCorreoTutor}, telefono, {$colConsent}) VALUES (?, ?, ?, ?)");
                 $insTutor->execute([$nombre, $correo, $telefono, 1]);
 
-                // 3. Crear usuario asociado con rol 'cliente'
+                // 4. Crear usuario asociado con rol 'cliente'
                 $hash = password_hash($password, PASSWORD_DEFAULT);
-                $insUser = $pdo->prepare("INSERT INTO usuarios (nombre, {$colCorreoUser}, password, rol) VALUES (?, ?, ?, 'cliente')");
-                $insUser->execute([$nombre, $correo, $hash]);
+                if ($tieneNombreUser) {
+                    $insUser = $pdo->prepare("INSERT INTO usuarios (nombre, {$colLoginUser}, password, rol) VALUES (?, ?, ?, 'cliente')");
+                    $insUser->execute([$nombre, $correo, $hash]);
+                } else {
+                    $insUser = $pdo->prepare("INSERT INTO usuarios ({$colLoginUser}, password, rol) VALUES (?, ?, 'cliente')");
+                    $insUser->execute([$correo, $hash]);
+                }
 
                 $pdo->commit();
 
-                $mensaje = '¡Cuenta creada con éxito! Ya puede iniciar sesión con su correo y contraseña.';
+                $mensaje = '¡Cuenta creada con éxito! Ya puede iniciar sesión usando su correo como Usuario.';
                 $tipo = 'success';
             }
         } catch (PDOException $e) {
