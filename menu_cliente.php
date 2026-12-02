@@ -1,5 +1,12 @@
 <?php
 require_once __DIR__ . '/auth.php';
+//
+if (($_SESSION['rol'] ?? '') !== 'cliente') {
+    header('Location: menu_principal.php');
+    exit;
+}
+$correo_cliente = $_SESSION['correo'] ?? '';
+//
 require_once __DIR__ . '/db.php';
 requerirLogin(['cliente', 'admin', 'recepcionista']);
 $user = usuarioActual();
