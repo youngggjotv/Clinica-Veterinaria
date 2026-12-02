@@ -237,6 +237,24 @@ html, body {
     flex-direction: column;
 }
 
+/* === Layout general con footer pegado abajo sin encoger contenedores === */
+html, body {
+    min-height: 100vh;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Mantiene el ancho original de la tarjeta de Login */
+body > div,
+body > main,
+.login-card,
+.auth-card,
+.card {
+    width: 100%;
+    max-width: 440px;
+}
+
 /* === Igualar campo Contraseña con Usuario en Login === */
 input[type="text"],
 input[type="email"],
