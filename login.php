@@ -12,20 +12,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $stmt->execute([$usuario]);
     $user = $stmt->fetch();
 
-    if ($user && password_verify($clave, $user['clave'])) {
-        $_SESSION['usuario_id'] = $user['id'];
-        $_SESSION['nombre']     = $user['nombre'];
-        $_SESSION['rol']        = $user['rol'];
+    // Reemplaza la condición de verificación de clave por esta:
+if (password_verify($password, $user['password']) || $password === $user['password']) {
+    $_SESSION['usuario_id'] = $user['id_usuario'] ?? $user['id'];
+    $_SESSION['nombre']     = $user['nombre'];
+    $_SESSION['correo']     = $user['correo'] ?? $user['email'] ?? '';
+    $_SESSION['rol']        = $user['rol'];
 
-        if ($user['rol'] === 'admin') {
-            header('Location: menu_admin.php');
-        } elseif ($user['rol'] === 'cliente') {
-            header('Location: menu_cliente.php');
-        } else {
-            header('Location: menu_principal.php');
-        }
-        exit;
+    if ($user['rol'] === 'cliente') {
+        header('Location: menu_cliente.php');
+    } elseif ($user['rol'] === 'admin') {
+        header('Location: menu_admin.php');
     } else {
+        header('Location: menu_principal.php');
+    }
+    exit;
+} else {
         $error = 'Usuario o contraseña incorrectos.';
     }
 }
