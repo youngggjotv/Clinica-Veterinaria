@@ -62,4 +62,7 @@ $totalMascotas = (int)$pdo->query("SELECT COUNT(*) FROM mascotas")->fetchColumn(
         </div>
     </main>
 </body>
+<footer class="footer-legal">
+    VetAgenda © 2026 · <a href="privacidad.php">Políticas de Privacidad (Ley N° 21.719)</a>
+</footer>
 </html>
