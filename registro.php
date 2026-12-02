@@ -37,8 +37,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $colsTutores = $pdo->query("SHOW COLUMNS FROM tutores")->fetchAll(PDO::FETCH_COLUMN);
             $colCorreoTutor = in_array('correo', $colsTutores, true) ? 'correo' : 'email';
             $colConsent = in_array('consentimiento', $colsTutores, true) ? 'consentimiento' : 'consentimiento_datos';
+            $colPkTutor = in_array('id_tutor', $colsTutores, true) ? 'id_tutor' : 'id';
 
             $colsUsuarios = $pdo->query("SHOW COLUMNS FROM usuarios")->fetchAll(PDO::FETCH_COLUMN);
+            $colPkUser = in_array('id_usuario', $colsUsuarios, true) ? 'id_usuario' : 'id';
             $colLoginUser = 'usuario';
             foreach (['usuario', 'correo', 'email', 'username'] as $candidata) {
                 if (in_array($candidata, $colsUsuarios, true)) {
@@ -57,6 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $tieneNombreUser = in_array('nombre', $colsUsuarios, true);
 
             $colsMascotas = $pdo->query("SHOW COLUMNS FROM mascotas")->fetchAll(PDO::FETCH_COLUMN);
+            $colPkMascota = in_array('id_mascota', $colsMascotas, true) ? 'id_mascota' : 'id';
             $colFkTutor = in_array('id_tutor', $colsMascotas, true) ? 'id_tutor' : 'tutor_id';
 
             // 2. Verificar que no exista el correo/usuario
@@ -72,23 +75,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 $pdo->beginTransaction();
 
-                // 3. Insertar tutor con consentimiento Ley 21.719
-                $insTutor = $pdo->prepare("INSERT INTO tutores (nombre, {$colCorreoTutor}, telefono, {$colConsent}) VALUES (?, ?, ?, ?)");
-                $insTutor->execute([$nombre, $correo, $telefono, 1]);
-                $idTutorNuevo = $pdo->lastInsertId();
+                // 3. Calcular siguiente ID para tutores (evita error 1364 si no tiene AUTO_INCREMENT)
+                $nextTutorId = (int)$pdo->query("SELECT COALESCE(MAX({$colPkTutor}), 0) + 1 FROM tutores")->fetchColumn();
+                $insTutor = $pdo->prepare("INSERT INTO tutores ({$colPkTutor}, nombre, {$colCorreoTutor}, telefono, {$colConsent}) VALUES (?, ?, ?, ?, ?)");
+                $insTutor->execute([$nextTutorId, $nombre, $correo, $telefono, 1]);
 
-                // 4. Insertar mascota vinculada al tutor recién creado
-                $insMascota = $pdo->prepare("INSERT INTO mascotas ({$colFkTutor}, nombre, especie) VALUES (?, ?, ?)");
-                $insMascota->execute([$idTutorNuevo, $nombre_mascota, $especie]);
+                // 4. Calcular siguiente ID para mascotas e insertar vinculada al tutor
+                $nextMascotaId = (int)$pdo->query("SELECT COALESCE(MAX({$colPkMascota}), 0) + 1 FROM mascotas")->fetchColumn();
+                $insMascota = $pdo->prepare("INSERT INTO mascotas ({$colPkMascota}, {$colFkTutor}, nombre, especie) VALUES (?, ?, ?, ?)");
+                $insMascota->execute([$nextMascotaId, $nextTutorId, $nombre_mascota, $especie]);
 
-                // 5. Crear usuario asociado con rol 'cliente'
+                // 5. Calcular siguiente ID para usuarios y crear cuenta con rol 'cliente'
+                $nextUserId = (int)$pdo->query("SELECT COALESCE(MAX({$colPkUser}), 0) + 1 FROM usuarios")->fetchColumn();
                 $hash = password_hash($password, PASSWORD_DEFAULT);
                 if ($tieneNombreUser) {
-                    $insUser = $pdo->prepare("INSERT INTO usuarios (nombre, {$colLoginUser}, {$colPassUser}, rol) VALUES (?, ?, ?, 'cliente')");
-                    $insUser->execute([$nombre, $correo, $hash]);
+                    $insUser = $pdo->prepare("INSERT INTO usuarios ({$colPkUser}, nombre, {$colLoginUser}, {$colPassUser}, rol) VALUES (?, ?, ?, ?, 'cliente')");
+                    $insUser->execute([$nextUserId, $nombre, $correo, $hash]);
                 } else {
-                    $insUser = $pdo->prepare("INSERT INTO usuarios ({$colLoginUser}, {$colPassUser}, rol) VALUES (?, ?, 'cliente')");
-                    $insUser->execute([$correo, $hash]);
+                    $insUser = $pdo->prepare("INSERT INTO usuarios ({$colPkUser}, {$colLoginUser}, {$colPassUser}, rol) VALUES (?, ?, ?, 'cliente')");
+                    $insUser->execute([$nextUserId, $correo, $hash]);
                 }
 
                 $pdo->commit();
