@@ -117,3 +117,15 @@ $VETERINARIOS = [
     '1' => 'Jose Lagos',
     '2' => 'Maria Rodriguez',
 ];
+
+// Veterinarios con cuenta propia: la lista vive en la tabla `veterinarios` (se administra en mantenedores/veterinarios.php)
+require_once __DIR__ . '/veterinarios_lib.php';
+try {
+    asegurarEsquemaVeterinarios($pdo);
+    $desdeBd = cargarVeterinarios($pdo);
+    if ($desdeBd) {
+        $VETERINARIOS = $desdeBd;
+    }
+} catch (Throwable $e) {
+    error_log('VetAgenda veterinarios: ' . $e->getMessage()); // se mantiene la lista fija de arriba
+}
