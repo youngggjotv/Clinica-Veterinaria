@@ -737,3 +737,42 @@ main {
     background-color: #ffffff !important;
     border-top: 1px solid #e2e8f0 !important;
 }
+
+
+/* ---------- Portal del tutor: landing de servicios ---------- */
+.hero {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr;
+    gap: 1.5rem;
+    align-items: center;
+    background: linear-gradient(135deg, var(--primary-tint), var(--secondary-tint));
+    border-radius: var(--radius);
+    padding: 2rem;
+    margin-bottom: 2rem;
+}
+.hero h1 { font-family: var(--font-display); margin: 0.2rem 0 0.6rem; line-height: 1.15; }
+.hero .hand { font-family: var(--font-hand); font-size: 1.4rem; color: var(--primary-dark); margin: 0; }
+.hero .lead { color: var(--ink-soft); margin: 0 0 1.2rem; }
+.hero-actions { display: flex; gap: 0.7rem; flex-wrap: wrap; }
+.hero-actions .btn { text-decoration: none; display: inline-block; }
+.horario { background: var(--surface); border-radius: var(--radius); padding: 1.1rem 1.3rem; box-shadow: var(--shadow); font-size: 0.92rem; }
+.horario ul { margin: 0.5rem 0 0; padding-left: 1.1rem; color: var(--ink-soft); }
+.seccion-titulo { font-family: var(--font-display); margin: 0 0 1rem; }
+.servicios-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.1rem; }
+.servicio-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 1.4rem;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+.servicio-card h3 { margin: 0; font-family: var(--font-display); }
+.servicio-card p { margin: 0; color: var(--ink-soft); flex: 1; }
+.servicio-card small { color: var(--ink-soft); }
+.servicio-card .btn { text-decoration: none; text-align: center; margin-top: 0.4rem; }
+.servicio-icono { font-size: 2rem; }
+.aviso-cita { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.8rem; margin-bottom: 1rem; }
+@media (max-width: 720px) { .hero { grid-template-columns: 1fr; padding: 1.4rem; } }
