@@ -67,7 +67,7 @@ $avisos = array_filter($citas, function ($c) use ($ahora) {
         <?php foreach ($avisos as $a): ?>
             <div class="alert alert-success aviso-cita">
                 <span>
-                     <strong><?= htmlspecialchars($a['mascota_nombre']) ?></strong> tiene cita el
+                    🔔 <strong><?= htmlspecialchars($a['mascota_nombre']) ?></strong> tiene cita el
                     <strong><?= htmlspecialchars(date('d/m/Y \a \l\a\s H:i', strtotime($a['fecha_hora_inicio']))) ?></strong>
                     (<?= htmlspecialchars($a['tipo']) ?>). Confírmala para reservar su horario.
                 </span>
@@ -87,7 +87,7 @@ $avisos = array_filter($citas, function ($c) use ($ahora) {
                 <p class="lead">Elige el servicio que necesitas y reserva tu hora en pocos pasos.</p>
                 <div class="hero-actions">
                     <a class="btn btn-primary" href="gestores/gestionar_citas.php">Agendar nueva hora</a>
-                    <a class="btn btn-ghost" href="#mis-citas">Ver mis citas</a>
+                    <a class="btn btn-ghost" href="reportes/historial_paciente.php">Ver mis citas</a>
                 </div>
             </div>
             <aside class="horario">
@@ -112,68 +112,6 @@ $avisos = array_filter($citas, function ($c) use ($ahora) {
                         <a class="btn btn-primary" href="gestores/gestionar_citas.php?servicio=<?= urlencode($s['nombre_servicio']) ?>">Agendar hora</a>
                     </article>
                 <?php endforeach; ?>
-            </div>
-        </section>
-
-        <section class="card" id="mis-citas" style="margin-top:2rem;">
-            <header class="card-head" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.8rem;">
-                <div>
-                    <span class="tag">CU-02 · RF-02 · KAN-22</span>
-                    <h2>Mis citas y mascotas</h2>
-                </div>
-                <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
-                    <a href="gestores/gestionar_citas.php" style="background: #0284c7; color: #fff; padding: 0.55rem 1rem; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 0.9rem;">
-                        + Agendar nueva cita
-                    </a>
-                    <a href="reportes/historial_paciente.php" style="background: #e2e8f0; color: #0f172a; padding: 0.55rem 1rem; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 0.9rem;">
-                        Historial clínico
-                    </a>
-                </div>
-            </header>
-            <div class="tabla-wrap">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Fecha y Horario</th>
-                            <th>Veterinario</th>
-                            <th>Mascota</th>
-                            <th>Estado</th>
-                            <th>Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php if (empty($citas)): ?>
-                            <tr><td colspan="5" class="vacio">No tienes citas registradas aún. Haz clic en <strong>"+ Agendar nueva cita"</strong> para reservar una hora.</td></tr>
-                        <?php else: ?>
-                            <?php foreach ($citas as $c): ?>
-                                <tr>
-                                    <td><?= htmlspecialchars(str_replace('T', ' ', $c['fecha_hora_inicio'])) ?> - <?= htmlspecialchars(substr($c['fecha_hora_fin'], 11)) ?></td>
-                                    <td><?= htmlspecialchars($VETERINARIOS[$c['id_veterinario']] ?? 'Desconocido') ?></td>
-                                    <td><?= htmlspecialchars($c['mascota_nombre']) ?> (<?= htmlspecialchars($c['especie']) ?>)</td>
-                                    <td><span class="badge badge-estado"><?= htmlspecialchars($c['estado']) ?></span></td>
-                                    <td>
-                                        <?php if ($c['estado'] === 'Pendiente'): ?>
-                                            <form method="POST" action="gestores/confirmar_cancelar_cita.php" style="display:inline;">
-                                                <input type="hidden" name="id_cita" value="<?= htmlspecialchars($c['id_cita']) ?>">
-                                                <input type="hidden" name="nuevo_estado" value="Confirmada">
-                                                <input type="hidden" name="volver" value="/menu_cliente.php">
-                                                <button class="btn-mini btn-confirmar" type="submit">Confirmar</button>
-                                            </form>
-                                        <?php endif; ?>
-                                        <?php if ($c['estado'] !== 'Cancelada'): ?>
-                                            <form method="POST" action="gestores/confirmar_cancelar_cita.php" style="display:inline;">
-                                                <input type="hidden" name="id_cita" value="<?= htmlspecialchars($c['id_cita']) ?>">
-                                                <input type="hidden" name="nuevo_estado" value="Cancelada">
-                                                <input type="hidden" name="volver" value="/menu_cliente.php">
-                                                <button class="btn-mini btn-cancelar" type="submit">Cancelar</button>
-                                            </form>
-                                        <?php endif; ?>
-                                    </td>
-                                </tr>
-                            <?php endforeach; ?>
-                        <?php endif; ?>
-                    </tbody>
-                </table>
             </div>
         </section>
     </main>
