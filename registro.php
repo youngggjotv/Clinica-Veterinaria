@@ -5,6 +5,61 @@ require_once 'db.php';
 $mensaje = '';
 $tipo = '';
 
+function siguienteId(PDO $pdo, string $tabla, string $prefijoDefault): array {
+    $cols = $pdo->query("SHOW COLUMNS FROM `{$tabla}`")->fetchAll(PDO::FETCH_ASSOC);
+    $pkCol = $cols[0]['Field'];
+    $pkType = strtolower($cols[0]['Type']);
+    $isAuto = stripos($cols[0]['Extra'] ?? '', 'auto_increment') !== false;
+
+    foreach ($cols as $c) {
+        if (($c['Key'] ?? '') === 'PRI') {
+            $pkCol = $c['Field'];
+            $pkType = strtolower($c['Type']);
+            $isAuto = stripos($c['Extra'] ?? '', 'auto_increment') !== false;
+            break;
+        }
+    }
+
+    if ($isAuto) {
+        return ['col' => $pkCol, 'val' => null, 'auto' => true];
+    }
+
+    $esNumerico = preg_match('/^(tiny|small|medium|big)?int/', $pkType) === 1;
+
+    if ($esNumerico) {
+        $next = (int)$pdo->query("SELECT COALESCE(MAX(`{$pkCol}`), 0) + 1 FROM `{$tabla}`")->fetchColumn();
+        return ['col' => $pkCol, 'val' => $next, 'auto' => false];
+    }
+
+    // Si es VARCHAR/CHAR: inspeccionar los valores existentes para mantener el formato (ej. T-001 o 1)
+    $vals = $pdo->query("SELECT `{$pkCol}` FROM `{$tabla}`")->fetchAll(PDO::FETCH_COLUMN);
+    $maxNum = 0;
+    $prefijo = $prefijoDefault;
+    $padLen = 3;
+    $tienePrefijo = false;
+
+    foreach ($vals as $v) {
+        if (preg_match('/^([A-Za-z_-]*)(\d+)$/', (string)$v, $m)) {
+            $num = (int)$m[2];
+            if ($num >= $maxNum) {
+                $maxNum = $num;
+                if ($m[1] !== '') {
+                    $prefijo = $m[1];
+                    $tienePrefijo = true;
+                    $padLen = max(3, strlen($m[2]));
+                }
+            }
+        }
+    }
+
+    $nuevoNum = $maxNum + 1;
+    $nuevoId = $tienePrefijo
+        ? $prefijo . str_pad((string)$nuevoNum, $padLen, '0', STR_PAD_LEFT)
+        : (string)$nuevoNum;
+
+    return ['col' => $pkCol, 'val' => $nuevoId, 'auto' => false];
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $nombre = trim($_POST['nombre'] ?? '');
     $correo = trim($_POST['correo'] ?? '');
@@ -38,12 +93,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $colsTutores = $pdo->query("SHOW COLUMNS FROM tutores")->fetchAll(PDO::FETCH_COLUMN);
             $colCorreoTutor = in_array('correo', $colsTutores, true) ? 'correo' : 'email';
             $colConsent = in_array('consentimiento', $colsTutores, true) ? 'consentimiento' : 'consentimiento_datos';
-            $pkTutorRow = $pdo->query("SHOW KEYS FROM tutores WHERE Key_name = 'PRIMARY'")->fetch(PDO::FETCH_ASSOC);
-            $colPkTutor = $pkTutorRow['Column_name'] ?? $colsTutores[0];
 
             $colsUsuarios = $pdo->query("SHOW COLUMNS FROM usuarios")->fetchAll(PDO::FETCH_COLUMN);
-            $pkUserRow = $pdo->query("SHOW KEYS FROM usuarios WHERE Key_name = 'PRIMARY'")->fetch(PDO::FETCH_ASSOC);
-            $colPkUser = $pkUserRow['Column_name'] ?? $colsUsuarios[0];
+            $colLoginUser = 'usuario';
             foreach (['usuario', 'correo', 'email', 'username'] as $candidata) {
                 if (in_array($candidata, $colsUsuarios, true)) {
                     $colLoginUser = $candidata;
@@ -61,8 +113,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $tieneNombreUser = in_array('nombre', $colsUsuarios, true);
 
             $colsMascotas = $pdo->query("SHOW COLUMNS FROM mascotas")->fetchAll(PDO::FETCH_COLUMN);
-            $pkMascotaRow = $pdo->query("SHOW KEYS FROM mascotas WHERE Key_name = 'PRIMARY'")->fetch(PDO::FETCH_ASSOC);
-            $colPkMascota = $pkMascotaRow['Column_name'] ?? $colsMascotas[0];
             $colFkTutor = in_array('id_tutor', $colsMascotas, true) ? 'id_tutor' : 'tutor_id';
 
             // 2. Verificar que no exista el correo/usuario
@@ -78,37 +128,61 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 $pdo->beginTransaction();
 
-                // 3. Calcular siguiente ID para tutores (evita error 1364 si no tiene AUTO_INCREMENT)
-                $nextTutorId = (int)$pdo->query("SELECT COALESCE(MAX({$colPkTutor}), 0) + 1 FROM tutores")->fetchColumn();
-                $insTutor = $pdo->prepare("INSERT INTO tutores ({$colPkTutor}, nombre, {$colCorreoTutor}, telefono, {$colConsent}) VALUES (?, ?, ?, ?, ?)");
-                $insTutor->execute([$nextTutorId, $nombre, $correo, $telefono, 1]);
-
-                // 4. Calcular siguiente ID para mascotas e insertar vinculada al tutor
-                $nextMascotaId = (int)$pdo->query("SELECT COALESCE(MAX({$colPkMascota}), 0) + 1 FROM mascotas")->fetchColumn();
-                $insMascota = $pdo->prepare("INSERT INTO mascotas ({$colPkMascota}, {$colFkTutor}, nombre, especie) VALUES (?, ?, ?, ?)");
-                $insMascota->execute([$nextMascotaId, $nextTutorId, $nombre_mascota, $especie]);
-
-                // 5. Calcular siguiente ID para usuarios y crear cuenta con rol 'cliente'
-                $nextUserId = (int)$pdo->query("SELECT COALESCE(MAX({$colPkUser}), 0) + 1 FROM usuarios")->fetchColumn();
-                $hash = password_hash($password, PASSWORD_DEFAULT);
-                if ($tieneNombreUser) {
-                    $insUser = $pdo->prepare("INSERT INTO usuarios ({$colPkUser}, nombre, {$colLoginUser}, {$colPassUser}, rol) VALUES (?, ?, ?, ?, 'cliente')");
-                    $insUser->execute([$nextUserId, $nombre, $correo, $hash]);
+                // 3. Insertar tutor (INT, VARCHAR o AUTO_INCREMENT)
+                $pkTutor = siguienteId($pdo, 'tutores', 'T-');
+                if ($pkTutor['auto']) {
+                    $insTutor = $pdo->prepare("INSERT INTO tutores (nombre, {$colCorreoTutor}, telefono, {$colConsent}) VALUES (?, ?, ?, ?)");
+                    $insTutor->execute([$nombre, $correo, $telefono, 1]);
+                    $idTutorNuevo = $pdo->lastInsertId();
                 } else {
-                    $insUser = $pdo->prepare("INSERT INTO usuarios ({$colPkUser}, {$colLoginUser}, {$colPassUser}, rol) VALUES (?, ?, ?, 'cliente')");
-                    $insUser->execute([$nextUserId, $correo, $hash]);
+                    $idTutorNuevo = $pkTutor['val'];
+                    $insTutor = $pdo->prepare("INSERT INTO tutores (`{$pkTutor['col']}`, nombre, {$colCorreoTutor}, telefono, {$colConsent}) VALUES (?, ?, ?, ?, ?)");
+                    $insTutor->execute([$idTutorNuevo, $nombre, $correo, $telefono, 1]);
+                }
+
+                // 4. Insertar mascota vinculada al tutor
+                $pkMascota = siguienteId($pdo, 'mascotas', 'M-');
+                if ($pkMascota['auto']) {
+                    $insMascota = $pdo->prepare("INSERT INTO mascotas ({$colFkTutor}, nombre, especie) VALUES (?, ?, ?)");
+                    $insMascota->execute([$idTutorNuevo, $nombre_mascota, $especie]);
+                } else {
+                    $insMascota = $pdo->prepare("INSERT INTO mascotas (`{$pkMascota['col']}`, {$colFkTutor}, nombre, especie) VALUES (?, ?, ?, ?)");
+                    $insMascota->execute([$pkMascota['val'], $idTutorNuevo, $nombre_mascota, $especie]);
+                }
+
+                // 5. Insertar usuario con rol 'cliente'
+                $pkUser = siguienteId($pdo, 'usuarios', 'U-');
+                $hash = password_hash($password, PASSWORD_DEFAULT);
+                if ($pkUser['auto']) {
+                    if ($tieneNombreUser) {
+                        $insUser = $pdo->prepare("INSERT INTO usuarios (nombre, {$colLoginUser}, {$colPassUser}, rol) VALUES (?, ?, ?, 'cliente')");
+                        $insUser->execute([$nombre, $correo, $hash]);
+                    } else {
+                        $insUser = $pdo->prepare("INSERT INTO usuarios ({$colLoginUser}, {$colPassUser}, rol) VALUES (?, ?, 'cliente')");
+                        $insUser->execute([$correo, $hash]);
+                    }
+                    $idUserNuevo = $pdo->lastInsertId();
+                } else {
+                    $idUserNuevo = $pkUser['val'];
+                    if ($tieneNombreUser) {
+                        $insUser = $pdo->prepare("INSERT INTO usuarios (`{$pkUser['col']}`, nombre, {$colLoginUser}, {$colPassUser}, rol) VALUES (?, ?, ?, ?, 'cliente')");
+                        $insUser->execute([$idUserNuevo, $nombre, $correo, $hash]);
+                    } else {
+                        $insUser = $pdo->prepare("INSERT INTO usuarios (`{$pkUser['col']}`, {$colLoginUser}, {$colPassUser}, rol) VALUES (?, ?, ?, 'cliente')");
+                        $insUser->execute([$idUserNuevo, $correo, $hash]);
+                    }
                 }
 
                 $pdo->commit();
 
-               // Iniciar sesión automáticamente con el usuario recién creado
+                // 6. Autologin inmediato y redirección a menu_cliente.php
                 session_regenerate_id(true);
-                $_SESSION['usuario_id']    = $nextUserId;
+                $_SESSION['usuario_id']    = $idUserNuevo;
                 $_SESSION['usuario']       = $correo;
                 $_SESSION['nombre']        = $nombre;
                 $_SESSION['correo']        = $correo;
                 $_SESSION['rol']           = 'cliente';
-                $_SESSION['tutor_id']      = $nextTutorId;
+                $_SESSION['tutor_id']      = $idTutorNuevo;
                 $_SESSION['mascota_nueva'] = $nombre_mascota;
 
                 header('Location: menu_cliente.php?bienvenido=1');
@@ -124,169 +198,3 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 ?>
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Registro de Cliente - VetAgenda</title>
-    <link rel="stylesheet" href="assets/style.css">
-    <style>
-        body {
-            background: #f1f5f9;
-            font-family: 'Segoe UI', system-ui, sans-serif;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            margin: 0;
-            padding: 1rem;
-        }
-        .register-card {
-            background: #ffffff;
-            padding: 2.2rem;
-            border-radius: 16px;
-            max-width: 460px;
-            width: 100%;
-            box-shadow: 0 4px 20px rgba(15, 23, 42, 0.08);
-            border: 1px solid #e2e8f0;
-        }
-        .register-header { text-align: center; margin-bottom: 1.5rem; }
-        .register-header img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; }
-        .register-header h2 { margin: 0.6rem 0 0.2rem; color: #0f172a; font-size: 1.45rem; }
-        .register-header p { margin: 0; color: #64748b; font-size: 0.9rem; }
-        .section-title {
-            font-size: 0.82rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-            color: #0284c7;
-            margin: 1.2rem 0 0.7rem;
-            padding-bottom: 0.3rem;
-            border-bottom: 1px solid #e2e8f0;
-        }
-        .form-row {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 0.75rem;
-        }
-        .form-group { margin-bottom: 0.95rem; }
-        .form-group label { display: block; font-size: 0.88rem; font-weight: 600; color: #334155; margin-bottom: 0.35rem; }
-        .form-group input[type="text"],
-        .form-group input[type="email"],
-        .form-group input[type="password"],
-        .form-group select {
-            width: 100%;
-            padding: 0.68rem 0.85rem;
-            border: 1px solid #cbd5e1;
-            border-radius: 8px;
-            font-size: 0.95rem;
-            background: #ffffff;
-            box-sizing: border-box;
-        }
-        .form-group input:focus,
-        .form-group select:focus { outline: none; border-color: #0284c7; box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15); }
-        .consent-box {
-            display: flex;
-            gap: 10px;
-            align-items: flex-start;
-            font-size: 0.84rem;
-            color: #475569;
-            margin: 1.1rem 0 1.4rem;
-            line-height: 1.4;
-        }
-        .consent-box input { margin-top: 3px; accent-color: #0284c7; }
-        .consent-box a { color: #0284c7; font-weight: 600; text-decoration: none; }
-        .btn-submit {
-            width: 100%;
-            padding: 0.78rem;
-            background: #0284c7;
-            color: #ffffff;
-            border: none;
-            border-radius: 8px;
-            font-size: 0.98rem;
-            font-weight: 700;
-            cursor: pointer;
-            transition: background 0.2s;
-        }
-        .btn-submit:hover { background: #0369a1; }
-        .login-link { text-align: center; margin-top: 1.2rem; font-size: 0.9rem; color: #475569; }
-        .login-link a { color: #0284c7; font-weight: 600; text-decoration: none; }
-    </style>
-</head>
-<body>
-    <div class="register-card">
-        <div class="register-header">
-            <img src="assets/logo.png?v=2" alt="Logo VetAgenda" onerror="this.style.display='none'">
-            <h2>Crear Cuenta de Tutor</h2>
-            <p>Registra tus datos y los de tu mascota en VetAgenda</p>
-        </div>
-
-        <?php if ($mensaje): ?>
-            <div class="alert alert-<?= htmlspecialchars($tipo) ?>">
-                <?= htmlspecialchars($mensaje) ?>
-            </div>
-        <?php endif; ?>
-
-        <form method="POST" autocomplete="off">
-            <div class="section-title">Datos del Tutor</div>
-
-            <div class="form-group">
-                <label for="nombre">Nombre completo</label>
-                <input type="text" id="nombre" name="nombre" value="<?= htmlspecialchars($_POST['nombre'] ?? '') ?>" placeholder="Ej: Camila Soto" required>
-            </div>
-
-            <div class="form-group">
-                <label for="correo">Correo electrónico único (será tu Usuario)</label>
-                <input type="email" id="correo" name="correo" value="<?= htmlspecialchars($_POST['correo'] ?? '') ?>" placeholder="correo@ejemplo.cl" required>
-            </div>
-
-            <div class="form-group">
-                <label for="telefono">Teléfono de contacto (8 a 15 dígitos)</label>
-                <input type="text" id="telefono" name="telefono" value="<?= htmlspecialchars($_POST['telefono'] ?? '') ?>" placeholder="+56912345678" required>
-            </div>
-
-            <div class="form-group">
-                <label for="password">Contraseña (mínimo 6 caracteres)</label>
-                <input type="password" id="password" name="password" placeholder="••••••••" required>
-            </div>
-
-            <div class="section-title">Datos de la Mascota</div>
-
-            <div class="form-row">
-                <div class="form-group">
-                    <label for="nombre_mascota">Nombre de la mascota</label>
-                    <input type="text" id="nombre_mascota" name="nombre_mascota" value="<?= htmlspecialchars($_POST['nombre_mascota'] ?? '') ?>" placeholder="Ej: Luna" required>
-                </div>
-
-                <div class="form-group">
-                    <label for="especie">Especie</label>
-                    <select id="especie" name="especie" required>
-                        <option value="">Seleccione...</option>
-                        <option value="Perro" <?= ($_POST['especie'] ?? '') === 'Perro' ? 'selected' : '' ?>>Perro</option>
-                        <option value="Gato" <?= ($_POST['especie'] ?? '') === 'Gato' ? 'selected' : '' ?>>Gato</option>
-                        <option value="Ave" <?= ($_POST['especie'] ?? '') === 'Ave' ? 'selected' : '' ?>>Ave</option>
-                        <option value="Conejo" <?= ($_POST['especie'] ?? '') === 'Conejo' ? 'selected' : '' ?>>Conejo</option>
-                        <option value="Exótico" <?= ($_POST['especie'] ?? '') === 'Exótico' ? 'selected' : '' ?>>Exótico</option>
-                        <option value="Otro" <?= ($_POST['especie'] ?? '') === 'Otro' ? 'selected' : '' ?>>Otro</option>
-                    </select>
-                </div>
-            </div>
-
-            <label class="consent-box">
-                <input type="checkbox" name="consentimiento" value="1" required>
-                <span>
-                    Autorizo el tratamiento de mis datos personales en conformidad con la <strong>Ley N° 21.719</strong> y acepto las
-                    <a href="privacidad.php" target="_blank">Políticas de Privacidad</a>.
-                </span>
-            </label>
-
-            <button type="submit" class="btn-submit">Registrarme y Guardar Mascota</button>
-        </form>
-
-        <div class="login-link">
-            ¿Ya tienes una cuenta? <a href="login.php">Inicia sesión aquí</a>
-        </div>
-    </div>
-</body>
-</html>
