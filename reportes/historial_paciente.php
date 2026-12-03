@@ -1,7 +1,8 @@
 <?php
 require_once __DIR__ . '/../auth.php';
 require_once __DIR__ . '/../db.php';
-requerirLogin(['recepcionista', 'admin', 'cliente']);
+require_once __DIR__ . '/../veterinarios_lib.php';
+requerirLogin(['recepcionista', 'admin', 'cliente', 'veterinario']);
 
 $id_mascota = trim($_GET['id_mascota'] ?? '');
 $rol        = $_SESSION['rol'] ?? '';
@@ -69,7 +70,13 @@ try {
     $error_db = "No se pudo consultar el historial en este momento.";
 }
 
-$volver_url = ($rol === 'cliente') ? '../menu_cliente.php' : '../menu_principal.php';
+$volver_url = urlPanelPorRol($rol, '../');
+$idVetSesion = null;
+if ($rol === 'veterinario') {
+    asegurarEsquemaVeterinarios($pdo);
+    $miVet = veterinarioDeUsuario($pdo, (int)$_SESSION['usuario_id']);
+    $idVetSesion = $miVet['id_veterinario'] ?? null;
+}
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -84,7 +91,7 @@ $volver_url = ($rol === 'cliente') ? '../menu_cliente.php' : '../menu_principal.
 <header class="topbar" style="background:#029ae5;color:#fff;padding:0.9rem 2rem;display:flex;justify-content:space-between;align-items:center;">
     <div style="display:flex;align-items:center;gap:0.8rem;">
         <img src="../assets/logo.png" alt="VetAgenda" style="height:40px;border-radius:50%;background:#fff;padding:2px;">
-        <strong style="font-size:1.1rem;">VetAgenda · <?= $rol === 'cliente' ? 'Mi historial clínico' : 'Historial por Paciente' ?></strong>
+        <strong style="font-size:1.1rem;">VetAgenda · <?= $rol === 'cliente' ? 'Mi historial clínico' : ($rol === 'veterinario' ? 'Historial clínico' : 'Historial por Paciente') ?></strong>
     </div>
     <a href="<?= htmlspecialchars($volver_url) ?>" style="color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,0.6);padding:0.45rem 1rem;border-radius:999px;font-size:0.9rem;">
         ← Volver al menú
@@ -124,7 +131,7 @@ $volver_url = ($rol === 'cliente') ? '../menu_cliente.php' : '../menu_principal.
                                             <button class="btn-mini btn-confirmar" type="submit">Confirmar</button>
                                         </form>
                                     <?php endif; ?>
-                                    <?php if ($c['estado'] !== 'Cancelada'): ?>
+                                    <?php if (!in_array($c['estado'], ['Cancelada', 'Atendida', 'No asistió'], true)): ?>
                                         <form method="POST" action="../gestores/confirmar_cancelar_cita.php" style="display:inline;">
                                             <input type="hidden" name="id_cita" value="<?= htmlspecialchars($c['id_cita']) ?>">
                                             <input type="hidden" name="nuevo_estado" value="Cancelada">
@@ -142,7 +149,7 @@ $volver_url = ($rol === 'cliente') ? '../menu_cliente.php' : '../menu_principal.
         <hr style="border:none;border-top:1px solid #e2e8f0;margin:0 0 1.8rem;">
         <h2 style="margin-top:0;color:#0f2942;">Historial clínico por mascota</h2>
     <?php else: ?>
-        <h2 style="margin-top:0;color:#0f2942;">Consultar Historial de Atenciones</h2>
+        <h2 style="margin-top:0;color:#0f2942;"><?= $rol === 'veterinario' ? 'Historial clínico de pacientes' : 'Consultar Historial de Atenciones' ?></h2>
     <?php endif; ?>
 
     <?php if ($error_db !== ''): ?>
@@ -200,6 +207,7 @@ $volver_url = ($rol === 'cliente') ? '../menu_cliente.php' : '../menu_principal.
                         <tr style="background:#f1f5f9;color:#0f2942;text-align:left;">
                             <th style="padding:0.75rem;border-bottom:2px solid #e2e8f0;">Fecha / Hora</th>
                             <th style="padding:0.75rem;border-bottom:2px solid #e2e8f0;">Motivo / Servicio</th>
+                            <th style="padding:0.75rem;border-bottom:2px solid #e2e8f0;">Veterinario</th>
                             <th style="padding:0.75rem;border-bottom:2px solid #e2e8f0;">Estado</th>
                             <th style="padding:0.75rem;border-bottom:2px solid #e2e8f0;">Observaciones</th>
                         </tr>
@@ -209,20 +217,30 @@ $volver_url = ($rol === 'cliente') ? '../menu_cliente.php' : '../menu_principal.
                             $fecha = str_replace('T', ' ', $c['fecha_hora_inicio'] ?? '-') . ' - ' . substr($c['fecha_hora_fin'] ?? '', 11, 5);
                             $motivo = $c['tipo'] ?? 'Consulta general';
                             $estado = $c['estado'] ?? 'Pendiente';
-                            $obs = '—'; // Pendiente: ficha clínica (KAN-24)
+                            $obsTexto = trim($c['observaciones'] ?? '');
+                            $esMiaVet = $idVetSesion !== null && (string)$c['id_veterinario'] === (string)$idVetSesion;
                             $clase_estado = match (strtolower($estado)) {
                                 'confirmada', 'atendida', 'completada' => 'estado-confirmada',
                                 'cancelada' => 'estado-cancelada',
+                                'no asistió' => 'estado-noasistio',
                                 default => 'estado-pendiente',
                             };
                         ?>
                             <tr>
                                 <td style="padding:0.75rem;border-bottom:1px solid #e2e8f0;"><?= htmlspecialchars(trim($fecha)) ?></td>
                                 <td style="padding:0.75rem;border-bottom:1px solid #e2e8f0;"><?= htmlspecialchars($motivo) ?></td>
+                                <td style="padding:0.75rem;border-bottom:1px solid #e2e8f0;"><?= htmlspecialchars($VETERINARIOS[$c['id_veterinario']] ?? '—') ?></td>
                                 <td style="padding:0.75rem;border-bottom:1px solid #e2e8f0;">
                                     <span class="badge-estado <?= $clase_estado ?>"><?= htmlspecialchars($estado) ?></span>
                                 </td>
-                                <td style="padding:0.75rem;border-bottom:1px solid #e2e8f0;"><?= htmlspecialchars($obs) ?></td>
+                                <td style="padding:0.75rem;border-bottom:1px solid #e2e8f0;min-width:200px;">
+                                    <?php if ($obsTexto !== ''): ?>
+                                        <?= nl2br(htmlspecialchars($obsTexto)) ?>
+                                    <?php else: ?>—<?php endif; ?>
+                                    <?php if ($esMiaVet && $estado !== 'Cancelada' && substr($c['fecha_hora_inicio'], 0, 10) <= date('Y-m-d')): ?>
+                                        <br><a href="../veterinario/atencion.php?id_cita=<?= urlencode($c['id_cita']) ?>" style="font-size:0.85rem;font-weight:600;color:#0284c7;"><?= $obsTexto !== '' ? 'Editar observación' : 'Registrar observación' ?></a>
+                                    <?php endif; ?>
+                                </td>
                             </tr>
                         <?php endforeach; ?>
                     </tbody>
