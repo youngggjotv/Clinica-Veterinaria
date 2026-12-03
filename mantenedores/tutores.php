@@ -6,6 +6,12 @@ requerirLogin(['recepcionista', 'admin']);
 $mensaje = '';
 $tipoMsg = '';
 
+// 8 a 15 dígitos reales (se permiten +, espacios y guiones como separadores)
+function telefonoValido(string $t): bool {
+    $d = preg_replace('/\D/', '', $t);
+    return preg_match('/^\+?[0-9\s-]+$/', $t) === 1 && strlen($d) >= 8 && strlen($d) <= 15;
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $accion = $_POST['accion'] ?? '';
 
@@ -24,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!$consentimiento) {
             $mensaje = 'RNF-01: Debe otorgar consentimiento explícito (Ley 21.719).';
             $tipoMsg = 'error';
-        } elseif (!preg_match('/^[0-9+\s-]{8,15}$/', $telefono)) {
+        } elseif (!telefonoValido($telefono)) {
             $mensaje = 'RF-03: Ingrese un número de teléfono válido (8 a 15 dígitos).';
             $tipoMsg = 'error';
         } elseif ($correoExiste) {
@@ -46,17 +52,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     } elseif ($accion === 'eliminar') {
         $idEliminar = $_POST['id_tutor'] ?? '';
-        $stmtDel = $pdo->prepare('DELETE FROM tutores WHERE id_tutor = ?');
-        $stmtDel->execute([$idEliminar]);
+        // Supresión completa: también se elimina la cuenta de acceso asociada al correo del tutor
+        $stmtCorreo = $pdo->prepare('SELECT correo FROM tutores WHERE id_tutor = ?');
+        $stmtCorreo->execute([$idEliminar]);
+        $correoTutor = $stmtCorreo->fetchColumn();
+        $pdo->beginTransaction();
+        if ($correoTutor) {
+            $pdo->prepare("DELETE FROM usuarios WHERE rol = 'cliente' AND LOWER(usuario) = LOWER(?)")->execute([$correoTutor]);
+        }
+        $pdo->prepare('DELETE FROM tutores WHERE id_tutor = ?')->execute([$idEliminar]);
+        $pdo->commit();
         $mensaje = 'Datos personales del tutor eliminados conforme a la Ley 21.719.';
         $tipoMsg = 'success';
     } elseif ($accion === 'editar') {
         $idEditar   = $_POST['id_tutor'] ?? '';
         $nuevoMail  = trim($_POST['nuevo_correo'] ?? '');
         $nuevoFono  = trim($_POST['nuevo_telefono'] ?? '');
-        if ($idEditar && $nuevoMail && $nuevoFono) {
-            $stmtUp = $pdo->prepare('UPDATE tutores SET correo = ?, telefono = ? WHERE id_tutor = ?');
-            $stmtUp->execute([$nuevoMail, $nuevoFono, $idEditar]);
+        $stmtActual = $pdo->prepare('SELECT correo FROM tutores WHERE id_tutor = ?');
+        $stmtActual->execute([$idEditar]);
+        $correoActual = $stmtActual->fetchColumn();
+
+        $stmtDup = $pdo->prepare('SELECT COUNT(*) FROM tutores WHERE LOWER(correo) = LOWER(?) AND id_tutor != ?');
+        $stmtDup->execute([$nuevoMail, $idEditar]);
+
+        if (!$correoActual || !filter_var($nuevoMail, FILTER_VALIDATE_EMAIL)) {
+            $mensaje = 'RF-03: Ingrese un correo electrónico válido.';
+            $tipoMsg = 'error';
+        } elseif (!telefonoValido($nuevoFono)) {
+            $mensaje = 'RF-03: Ingrese un número de teléfono válido (8 a 15 dígitos).';
+            $tipoMsg = 'error';
+        } elseif ((int)$stmtDup->fetchColumn() > 0) {
+            $mensaje = 'RF-03: Ya existe otro tutor con ese correo electrónico.';
+            $tipoMsg = 'error';
+        } else {
+            $pdo->beginTransaction();
+            $pdo->prepare('UPDATE tutores SET correo = ?, telefono = ? WHERE id_tutor = ?')->execute([$nuevoMail, $nuevoFono, $idEditar]);
+            // El correo es también el usuario de acceso del tutor: se mantiene vinculado
+            $pdo->prepare("UPDATE usuarios SET usuario = ? WHERE rol = 'cliente' AND LOWER(usuario) = LOWER(?)")->execute([$nuevoMail, $correoActual]);
+            $pdo->commit();
             $mensaje = 'RNF-01: Datos de contacto del tutor actualizados correctamente.';
             $tipoMsg = 'success';
         }
