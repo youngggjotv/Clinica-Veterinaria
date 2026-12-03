@@ -33,7 +33,7 @@ if (!$cita) {
         $upd->execute([$cita['id_cita']]);
         $mensaje = '¡Cita confirmada con éxito!';
     } else {
-        $upd = $pdo->prepare("UPDATE citas SET estado = 'Cancelada' WHERE id_cita = ? AND estado != 'Cancelada'");
+        $upd = $pdo->prepare("UPDATE citas SET estado = 'Cancelada' WHERE id_cita = ? AND estado NOT IN ('Cancelada', 'Atendida', 'No asistió')");
         $upd->execute([$cita['id_cita']]);
         $mensaje = 'La cita fue cancelada y el bloque horario quedó disponible.';
     }
