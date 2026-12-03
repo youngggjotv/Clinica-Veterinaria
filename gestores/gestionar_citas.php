@@ -109,7 +109,8 @@ $mascotas = $pdo->query("
                 <img src="../assets/logo.png" alt="Logo" class="brand-img">
                 <span class="brand-text"><strong>VetAgenda</strong><small>Gestor de Citas</small></span>
             </a>
-            <a href="../menu_principal.php" class="topbar-note" style="color:#fff; text-decoration:none;">← Volver al Menú</a>
+            <?php $urlVolver = (($_SESSION['rol'] ?? '') === 'cliente') ? '../menu_cliente.php' : '../menu_principal.php'; ?>
+            <a href="<?= $urlVolver ?>" class="topbar-note" style="color:#fff; text-decoration:none;">← Volver al Menú</a>
         </div>
     </header>
 
