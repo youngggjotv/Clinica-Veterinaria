@@ -40,6 +40,11 @@ $user = usuarioActual();
                 <h2>Mantenedor de Servicios</h2>
                 <p>Definir tipos de cita y duración en minutos para el cálculo automático.</p>
             </a>
+            <a class="card menu-card" href="mantenedores/veterinarios.php">
+                <span class="tag">ACCESO DOCTORES</span>
+                <h2>Mantenedor de Veterinarios</h2>
+                <p>Registrar doctores y asignarles usuario y contraseña para su panel clínico.</p>
+            </a>
             <a class="card menu-card" href="reportes/agenda_diaria.php">
                 <span class="tag">KAN-20 · KAN-22</span>
                 <h2>Agenda Diaria</h2>
