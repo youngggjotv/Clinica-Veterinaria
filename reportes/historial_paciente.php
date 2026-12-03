@@ -11,6 +11,7 @@ $mascotas = [];
 $mascota_actual = null;
 $citas = [];
 $error_db = '';
+$misCitas = []; // solo para el tutor: todas sus citas
 
 try {
     // 1. Cargar lista de mascotas (filtrada si es cliente)
@@ -32,6 +33,20 @@ try {
         ");
     }
     $mascotas = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    // Tutor: todas sus citas (con acciones de confirmar / cancelar)
+    if ($rol === 'cliente') {
+        $stmtMis = $pdo->prepare("
+            SELECT c.*, m.nombre AS mascota_nombre, m.especie
+            FROM citas c
+            JOIN mascotas m ON c.id_mascota = m.id_mascota
+            JOIN tutores t ON m.id_tutor = t.id_tutor
+            WHERE LOWER(t.correo) = ?
+            ORDER BY c.fecha_hora_inicio DESC
+        ");
+        $stmtMis->execute([$correo]);
+        $misCitas = $stmtMis->fetchAll(PDO::FETCH_ASSOC);
+    }
 
     // 2. Si se seleccionó una mascota, buscar sus datos y su historial de citas
     if ($id_mascota !== '') {
@@ -62,14 +77,14 @@ $volver_url = ($rol === 'cliente') ? '../menu_cliente.php' : '../menu_principal.
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Historial por Paciente - VetAgenda</title>
-    <link rel="stylesheet" href="../assets/style.css?v=6">
+    <link rel="stylesheet" href="../assets/style.css?v=7">
 </head>
 <body>
 
 <header class="topbar" style="background:#029ae5;color:#fff;padding:0.9rem 2rem;display:flex;justify-content:space-between;align-items:center;">
     <div style="display:flex;align-items:center;gap:0.8rem;">
         <img src="../assets/logo.png" alt="VetAgenda" style="height:40px;border-radius:50%;background:#fff;padding:2px;">
-        <strong style="font-size:1.1rem;">VetAgenda · Historial por Paciente</strong>
+        <strong style="font-size:1.1rem;">VetAgenda · <?= $rol === 'cliente' ? 'Mi historial clínico' : 'Historial por Paciente' ?></strong>
     </div>
     <a href="<?= htmlspecialchars($volver_url) ?>" style="color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,0.6);padding:0.45rem 1rem;border-radius:999px;font-size:0.9rem;">
         ← Volver al menú
@@ -77,7 +92,58 @@ $volver_url = ($rol === 'cliente') ? '../menu_cliente.php' : '../menu_principal.
 </header>
 
 <main style="max-width:860px;width:92%;margin:2.2rem auto;background:#fff;padding:2rem;border-radius:16px;box-shadow:0 4px 20px rgba(15,23,42,0.06);">
-    <h2 style="margin-top:0;color:#0f2942;">Consultar Historial de Atenciones</h2>
+    <?php if ($rol === 'cliente'): ?>
+        <?php $volverCitas = '/reportes/historial_paciente.php' . ($id_mascota !== '' ? '?id_mascota=' . urlencode($id_mascota) : ''); ?>
+        <section id="mis-citas" style="margin-bottom:2rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.8rem;margin-bottom:1rem;">
+                <h2 style="margin:0;color:#0f2942;">Mis citas</h2>
+                <a href="../gestores/gestionar_citas.php" style="background:#0284c7;color:#fff;padding:0.55rem 1rem;border-radius:8px;text-decoration:none;font-weight:600;font-size:0.9rem;">+ Agendar nueva cita</a>
+            </div>
+            <div class="tabla-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Fecha y Horario</th><th>Servicio</th><th>Veterinario</th><th>Mascota</th><th>Estado</th><th>Acciones</th></tr>
+                    </thead>
+                    <tbody>
+                        <?php if (empty($misCitas)): ?>
+                            <tr><td colspan="6" class="vacio">No tienes citas registradas aún. Haz clic en <strong>"+ Agendar nueva cita"</strong> para reservar una hora.</td></tr>
+                        <?php endif; ?>
+                        <?php foreach ($misCitas as $c): ?>
+                            <tr>
+                                <td><?= htmlspecialchars(str_replace('T', ' ', $c['fecha_hora_inicio'])) ?> - <?= htmlspecialchars(substr($c['fecha_hora_fin'], 11, 5)) ?></td>
+                                <td><?= htmlspecialchars($c['tipo']) ?></td>
+                                <td><?= htmlspecialchars($VETERINARIOS[$c['id_veterinario']] ?? 'Desconocido') ?></td>
+                                <td><?= htmlspecialchars($c['mascota_nombre']) ?> (<?= htmlspecialchars($c['especie']) ?>)</td>
+                                <td><span class="badge badge-estado"><?= htmlspecialchars($c['estado']) ?></span></td>
+                                <td>
+                                    <?php if ($c['estado'] === 'Pendiente'): ?>
+                                        <form method="POST" action="../gestores/confirmar_cancelar_cita.php" style="display:inline;">
+                                            <input type="hidden" name="id_cita" value="<?= htmlspecialchars($c['id_cita']) ?>">
+                                            <input type="hidden" name="nuevo_estado" value="Confirmada">
+                                            <input type="hidden" name="volver" value="<?= htmlspecialchars($volverCitas) ?>">
+                                            <button class="btn-mini btn-confirmar" type="submit">Confirmar</button>
+                                        </form>
+                                    <?php endif; ?>
+                                    <?php if ($c['estado'] !== 'Cancelada'): ?>
+                                        <form method="POST" action="../gestores/confirmar_cancelar_cita.php" style="display:inline;">
+                                            <input type="hidden" name="id_cita" value="<?= htmlspecialchars($c['id_cita']) ?>">
+                                            <input type="hidden" name="nuevo_estado" value="Cancelada">
+                                            <input type="hidden" name="volver" value="<?= htmlspecialchars($volverCitas) ?>">
+                                            <button class="btn-mini btn-cancelar" type="submit">Cancelar</button>
+                                        </form>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <hr style="border:none;border-top:1px solid #e2e8f0;margin:0 0 1.8rem;">
+        <h2 style="margin-top:0;color:#0f2942;">Historial clínico por mascota</h2>
+    <?php else: ?>
+        <h2 style="margin-top:0;color:#0f2942;">Consultar Historial de Atenciones</h2>
+    <?php endif; ?>
 
     <?php if ($error_db !== ''): ?>
         <div class="alert alert-error"><?= htmlspecialchars($error_db) ?></div>
