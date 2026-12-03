@@ -8,8 +8,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $usuario = trim($_POST['usuario'] ?? '');
     $clave   = $_POST['clave'] ?? '';
 
-    $stmt = $pdo->prepare('SELECT * FROM usuarios WHERE usuario = ?');
-    $stmt->execute([$usuario]);
+    
+    $stmt = $pdo->prepare('SELECT u.*, t.correo AS tutor_correo
+                           FROM usuarios u LEFT JOIN tutores t ON t.id_tutor = u.id_tutor
+                           WHERE LOWER(u.usuario) = LOWER(?) OR LOWER(t.correo) = LOWER(?)
+                           ORDER BY (LOWER(u.usuario) = LOWER(?)) DESC LIMIT 1');
+    $stmt->execute([$usuario, $usuario, $usuario]);
     $user = $stmt->fetch();
 
     if ($user && password_verify($clave, $user['clave'])) {
@@ -17,8 +21,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $_SESSION['usuario_id'] = $user['id'];
         $_SESSION['nombre']     = $user['nombre'];
         $_SESSION['rol']        = $user['rol'];
-        // Para tutores el usuario de acceso es su correo
-        $_SESSION['correo']     = $user['rol'] === 'cliente' ? $user['usuario'] : '';
+        // El portal del tutor filtra por el correo de su ficha de tutor
+        $correoTutor = $user['tutor_correo'] ?? '';
+        if ($correoTutor === '' && strpos($user['usuario'], '@') !== false) {
+            $correoTutor = $user['usuario']; // cuentas antiguas
+        }
+        $_SESSION['correo'] = $user['rol'] === 'cliente' ? $correoTutor : '';
 
         if ($user['rol'] === 'cliente') {
             header('Location: menu_cliente.php');
@@ -65,8 +73,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <?php endif; ?>
             <form method="POST">
                 <div class="form-group">
-                    <label for="usuario">Usuario</label>
-                    <input type="text" id="usuario" name="usuario" required placeholder="Usuario o correo">
+                    <label for="usuario">Usuario (o correo registrado)</label>
+                    <input type="text" id="usuario" name="usuario" required placeholder="Ej. ana123">
                 </div>
                 <div class="form-group">
                     <label for="clave">Contraseña</label>
