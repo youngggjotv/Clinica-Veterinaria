@@ -67,7 +67,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </header>
     <main style="max-width:900px;margin:2rem auto;padding:1.5rem;background:#fff;border-radius:14px;">
         <h2>Despacho de Recordatorios por Correo (24h antes)</h2>
-        <p style="color:#64748b;margin:0.5rem 0 1.2rem;">Genera enlaces únicos para que el tutor confirme o cancele sin iniciar sesión (BPM A-02 / A-03)[cite: 9].</p>
+        <p style="color:#64748b;margin:0.5rem 0 1.2rem;">Genera enlaces únicos para que el tutor confirme o cancele sin iniciar sesión.</p>
         <form method="POST">
             <button type="submit" style="padding:0.75rem 1.5rem;background:#0284c7;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer;">Ejecutar envío de recordatorios pendientes</button>
         </form>
