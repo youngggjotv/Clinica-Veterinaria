@@ -35,6 +35,16 @@ $user = usuarioActual();
         </section>
 
         <div class="menu-grid">
+            <a class="card menu-card" href="mantenedores/tutores.php">
+                <span class="tag">KAN-18 · KAN-26</span>
+                <h2>Tutores y Mascotas</h2>
+                <p>Registrar tutores, editar contacto y gestionar eliminación de datos.</p>
+            </a>
+            <a class="card menu-card" href="reportes/agenda_diaria.php">
+                <span class="tag">KAN-20 · KAN-22</span>
+                <h2>Agenda Diaria</h2>
+                <p>Consultar citas por fecha, veterinario y estado.</p>
+            </a>
             <a class="card menu-card" href="mantenedores/servicios.php">
                 <span class="tag">DECISIÓN D-01</span>
                 <h2>Mantenedor de Servicios</h2>
@@ -49,3 +59,4 @@ $user = usuarioActual();
     </main>
 </body>
 </html>
+
