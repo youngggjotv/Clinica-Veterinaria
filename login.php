@@ -12,24 +12,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $stmt->execute([$usuario]);
     $user = $stmt->fetch();
 
-    // Reemplaza la condición de verificación de clave por esta:
-if (password_verify($password, $user['password']) || $password === $user['password']) {
-    $_SESSION['usuario_id'] = $user['id_usuario'] ?? $user['id'];
-    $_SESSION['nombre']     = $user['nombre'];
-    $_SESSION['correo']     = $user['correo'] ?? $user['email'] ?? '';
-    $_SESSION['rol']        = $user['rol'];
+    if ($user && password_verify($clave, $user['clave'])) {
+        session_regenerate_id(true);
+        $_SESSION['usuario_id'] = $user['id'];
+        $_SESSION['nombre']     = $user['nombre'];
+        $_SESSION['rol']        = $user['rol'];
+        // Para tutores el usuario de acceso es su correo
+        $_SESSION['correo']     = $user['rol'] === 'cliente' ? $user['usuario'] : '';
 
-    if ($user['rol'] === 'cliente') {
-        header('Location: menu_cliente.php');
-    } elseif ($user['rol'] === 'admin') {
-        header('Location: menu_admin.php');
-    } else {
-        header('Location: menu_principal.php');
+        if ($user['rol'] === 'cliente') {
+            header('Location: menu_cliente.php');
+        } elseif ($user['rol'] === 'admin') {
+            header('Location: menu_admin.php');
+        } else {
+            header('Location: menu_principal.php');
+        }
+        exit;
     }
-    exit;
-} else {
-        $error = 'Usuario o contraseña incorrectos.';
-    }
+    $error = 'Usuario o contraseña incorrectos.';
 }
 ?>
 <!DOCTYPE html>
@@ -66,7 +66,7 @@ if (password_verify($password, $user['password']) || $password === $user['passwo
             <form method="POST">
                 <div class="form-group">
                     <label for="usuario">Usuario</label>
-                    <input type="text" id="usuario" name="usuario" required placeholder="usuario1">
+                    <input type="text" id="usuario" name="usuario" required placeholder="Usuario o correo">
                 </div>
                 <div class="form-group">
                     <label for="clave">Contraseña</label>
@@ -79,8 +79,8 @@ if (password_verify($password, $user['password']) || $password === $user['passwo
             </form>
         </section>
     </main>
+    <footer class="footer-legal">
+        VetAgenda © 2026 · <a href="privacidad.php">Políticas de Privacidad (Ley N° 21.719)</a>
+    </footer>
 </body>
-<footer class="footer-legal">
-    VetAgenda © 2026 · <a href="privacidad.php">Políticas de Privacidad (Ley N° 21.719)</a>
-</footer>
 </html>
