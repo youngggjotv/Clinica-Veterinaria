@@ -1,10 +1,11 @@
 <?php
 require_once __DIR__ . '/../auth.php';
 require_once __DIR__ . '/../db.php';
+requerirLogin(['recepcionista', 'admin', 'cliente']);
 
 $id_mascota = trim($_GET['id_mascota'] ?? '');
 $rol        = $_SESSION['rol'] ?? '';
-$correo     = $_SESSION['correo'] ?? '';
+$correo     = strtolower($_SESSION['correo'] ?? '');
 
 $mascotas = [];
 $mascota_actual = null;
@@ -13,12 +14,12 @@ $error_db = '';
 
 try {
     // 1. Cargar lista de mascotas (filtrada si es cliente)
-    if ($rol === 'cliente' && $correo !== '') {
+    if ($rol === 'cliente') {
         $stmt = $pdo->prepare("
             SELECT m.*, t.nombre AS tutor_nombre
             FROM mascotas m
             INNER JOIN tutores t ON m.id_tutor = t.id_tutor
-            WHERE t.correo = ?
+            WHERE LOWER(t.correo) = ?
             ORDER BY m.nombre ASC
         ");
         $stmt->execute([$correo]);
@@ -43,20 +44,14 @@ try {
         }
 
         if ($mascota_actual) {
-            // Detectar columna de ordenamiento disponible en tabla citas
-            $cols_stmt = $pdo->query("SHOW COLUMNS FROM citas");
-            $columnas = $cols_stmt->fetchAll(PDO::FETCH_COLUMN);
-
-            $col_fecha = in_array('fecha_hora', $columnas) ? 'fecha_hora'
-                       : (in_array('fecha', $columnas) ? 'fecha' : $columnas[0]);
-
-            $stmtCitas = $pdo->prepare("SELECT * FROM citas WHERE id_mascota = ? ORDER BY {$col_fecha} DESC");
+            $stmtCitas = $pdo->prepare("SELECT * FROM citas WHERE id_mascota = ? ORDER BY fecha_hora_inicio DESC");
             $stmtCitas->execute([$id_mascota]);
             $citas = $stmtCitas->fetchAll(PDO::FETCH_ASSOC);
         }
     }
 } catch (Throwable $e) {
-    $error_db = "No se pudo consultar el historial en este momento: " . $e->getMessage();
+    error_log('VetAgenda historial: ' . $e->getMessage());
+    $error_db = "No se pudo consultar el historial en este momento.";
 }
 
 $volver_url = ($rol === 'cliente') ? '../menu_cliente.php' : '../menu_principal.php';
@@ -123,7 +118,6 @@ $volver_url = ($rol === 'cliente') ? '../menu_cliente.php' : '../menu_principal.
             <strong style="color:#0f2942;font-size:1.05rem;">Ficha de <?= htmlspecialchars($mascota_actual['nombre']) ?></strong>
             <p style="margin:0.35rem 0 0;color:#475569;font-size:0.9rem;">
                 Especie: <strong><?= htmlspecialchars($mascota_actual['especie'] ?? '-') ?></strong> ·
-                Raza: <strong><?= htmlspecialchars($mascota_actual['raza'] ?? '-') ?></strong> ·
                 Tutor: <strong><?= htmlspecialchars($mascota_actual['tutor_nombre'] ?? '-') ?></strong>
             </p>
         </div>
@@ -146,10 +140,10 @@ $volver_url = ($rol === 'cliente') ? '../menu_cliente.php' : '../menu_principal.
                     </thead>
                     <tbody>
                         <?php foreach ($citas as $c): 
-                            $fecha = $c['fecha_hora'] ?? (($c['fecha'] ?? '-') . ' ' . ($c['hora'] ?? ''));
-                            $motivo = $c['motivo'] ?? $c['servicio'] ?? $c['tipo_servicio'] ?? 'Consulta general';
+                            $fecha = str_replace('T', ' ', $c['fecha_hora_inicio'] ?? '-') . ' - ' . substr($c['fecha_hora_fin'] ?? '', 11, 5);
+                            $motivo = $c['tipo'] ?? 'Consulta general';
                             $estado = $c['estado'] ?? 'Pendiente';
-                            $obs = $c['observaciones'] ?? $c['notas'] ?? $c['diagnostico'] ?? '—';
+                            $obs = '—'; // Pendiente: ficha clínica (KAN-24)
                             $clase_estado = match (strtolower($estado)) {
                                 'confirmada', 'atendida', 'completada' => 'estado-confirmada',
                                 'cancelada' => 'estado-cancelada',
