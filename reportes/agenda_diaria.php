@@ -72,6 +72,8 @@ $citas = $stmt->fetchAll();
                         <option value="">Todos los estados</option>
                         <option value="Pendiente" <?= $estadoFiltro === 'Pendiente' ? 'selected' : '' ?>>Pendiente</option>
                         <option value="Confirmada" <?= $estadoFiltro === 'Confirmada' ? 'selected' : '' ?>>Confirmada</option>
+                        <option value="Atendida" <?= $estadoFiltro === 'Atendida' ? 'selected' : '' ?>>Atendida</option>
+                        <option value="No asistió" <?= $estadoFiltro === 'No asistió' ? 'selected' : '' ?>>No asistió</option>
                         <option value="Cancelada" <?= $estadoFiltro === 'Cancelada' ? 'selected' : '' ?>>Cancelada</option>
                     </select>
                     <button type="submit" class="btn btn-ghost">Ver agenda</button>
@@ -110,7 +112,7 @@ $citas = $stmt->fetchAll();
                                                 <button class="btn-mini btn-confirmar" type="submit">Confirmar</button>
                                             </form>
                                         <?php endif; ?>
-                                        <?php if ($c['estado'] !== 'Cancelada'): ?>
+                                        <?php if (!in_array($c['estado'], ['Cancelada', 'Atendida', 'No asistió'], true)): ?>
                                             <form method="POST" action="../gestores/confirmar_cancelar_cita.php" style="display:inline;">
                                                 <input type="hidden" name="id_cita" value="<?= htmlspecialchars($c['id_cita']) ?>">
                                                 <input type="hidden" name="nuevo_estado" value="Cancelada">
