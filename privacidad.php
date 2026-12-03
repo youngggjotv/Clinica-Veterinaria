@@ -27,7 +27,7 @@ $volver = empty($_SESSION['usuario_id']) ? 'login.php' : ($rolSesion === 'client
         <p style="color:#475569;margin-bottom:1.5rem;">En cumplimiento de la <strong>Ley N° 21.719</strong> sobre protección de datos personales de Chile, VetAgenda resguarda la información personal de tutores y pacientes.</p>
 
         <h3>1. Responsable del tratamiento</h3>
-        <p>Clínica Veterinaria <em>[nombre legal de la clínica]</em>, RUT <em>[RUT]</em>, domicilio <em>[dirección]</em>. Contacto en materia de datos: <em>[correo de contacto]</em>.</p>
+        <p>Clínica Veterinaria <em>VETAGENDA</em>, RUT <em>76.543.210-3</em>, domicilio <em>Av. San Miguel 3450, Talca, Región del Maule, Chile</em>. Contacto en materia de datos: <em>privacidad@vetagenda.cl</em>.</p>
 
         <h3>2. Datos que tratamos y finalidad</h3>
         <p>Nombre, correo electrónico, teléfono y datos de las mascotas (nombre y especie). Se usan exclusivamente para agendar citas, enviar recordatorios de citas y mantener el historial veterinario.</p>
@@ -39,10 +39,10 @@ $volver = empty($_SESSION['usuario_id']) ? 'login.php' : ($rolSesion === 'client
         <p>Conservamos sus datos mientras mantenga una relación con la clínica o hasta que solicite su supresión, salvo obligación legal de conservarlos.</p>
 
         <h3>5. Destinatarios y alojamiento</h3>
-        <p>Los datos se almacenan en el servicio de hosting y base de datos contratado por la clínica (<em>[proveedor y país]</em>). No se venden ni se ceden a terceros con fines comerciales.</p>
+        <p>Los datos se almacenan en el servicio de hosting y base de datos contratado por la clínica (<em>Hostinger (Estados Unidos)</em>). No se venden ni se ceden a terceros con fines comerciales.</p>
 
         <h3>6. Sus derechos</h3>
-        <p>Puede solicitar acceso, rectificación, supresión, oposición, bloqueo y portabilidad de sus datos, escribiendo a <em>[correo de contacto]</em> o en recepción. Si considera que sus derechos no fueron respetados, puede reclamar ante la Agencia de Protección de Datos Personales.</p>
+        <p>Puede solicitar acceso, rectificación, supresión, oposición, bloqueo y portabilidad de sus datos, escribiendo a <em>privacidad@vetagenda.cl</em> o en recepción. Si considera que sus derechos no fueron respetados, puede reclamar ante la Agencia de Protección de Datos Personales.</p>
 
         <h3>7. Seguridad</h3>
         <p>Las contraseñas se almacenan cifradas y el acceso a la información está limitado según el rol de cada usuario.</p>
