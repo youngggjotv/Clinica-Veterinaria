@@ -106,7 +106,7 @@ $citas = $stmt->fetchAll();
                                             <form method="POST" action="../gestores/confirmar_cancelar_cita.php" style="display:inline;">
                                                 <input type="hidden" name="id_cita" value="<?= htmlspecialchars($c['id_cita']) ?>">
                                                 <input type="hidden" name="nuevo_estado" value="Confirmada">
-                                                <input type="hidden" name="volver" value="/reportes/agenda_diaria.php?fecha=<?= urlencode($fechaFiltro) ?>&veterinario=<?= urlencode($vetFiltro) ?>">
+                                                <input type="hidden" name="volver" value="/reportes/agenda_diaria.php?fecha=<?= urlencode($fechaFiltro) ?>&veterinario=<?= urlencode($vetFiltro) ?>&estado=<?= urlencode($estadoFiltro) ?>">
                                                 <button class="btn-mini btn-confirmar" type="submit">Confirmar</button>
                                             </form>
                                         <?php endif; ?>
@@ -114,7 +114,7 @@ $citas = $stmt->fetchAll();
                                             <form method="POST" action="../gestores/confirmar_cancelar_cita.php" style="display:inline;">
                                                 <input type="hidden" name="id_cita" value="<?= htmlspecialchars($c['id_cita']) ?>">
                                                 <input type="hidden" name="nuevo_estado" value="Cancelada">
-                                                <input type="hidden" name="volver" value="/reportes/agenda_diaria.php?fecha=<?= urlencode($fechaFiltro) ?>&veterinario=<?= urlencode($vetFiltro) ?>">
+                                                <input type="hidden" name="volver" value="/reportes/agenda_diaria.php?fecha=<?= urlencode($fechaFiltro) ?>&veterinario=<?= urlencode($vetFiltro) ?>&estado=<?= urlencode($estadoFiltro) ?>">
                                                 <button class="btn-mini btn-cancelar" type="submit">Cancelar</button>
                                             </form>
                                         <?php endif; ?>
