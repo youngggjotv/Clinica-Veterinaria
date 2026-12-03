@@ -44,6 +44,9 @@ $citas = $stmt->fetchAll();
                 <img src="../assets/logo.png" alt="Logo" class="brand-img">
                 <span class="brand-text"><strong>VetAgenda</strong><small>Agenda Diaria por Veterinario</small></span>
             </a>
+            <a href="../gestores/enviar_recordatorios.php" style="background:#0284c7;color:#fff;padding:0.55rem 1rem;border-radius:8px;text-decoration:none;font-size:0.9rem;font-weight:600;">
+                Enviar Recordatorios (24h)
+            </a>
             <a href="../menu_principal.php" class="topbar-note" style="color:#fff; text-decoration:none;">← Volver al Menú</a>
         </div>
     </header>
