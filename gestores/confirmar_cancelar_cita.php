@@ -6,18 +6,23 @@ requerirLogin(['recepcionista', 'admin', 'cliente']);
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $idCita      = $_POST['id_cita'] ?? '';
     $nuevoEstado = $_POST['nuevo_estado'] ?? '';
-    $volver      = $_POST['volver'] ?? '/reportes/agenda_diaria.php';
+    $volver      = rutaInterna($_POST['volver'] ?? '', '/reportes/agenda_diaria.php');
+
+    // Un tutor solo puede modificar sus propias citas
+    if (esCliente() && !citaEsDelCliente($pdo, $idCita)) {
+        http_response_code(403);
+        exit('Acceso denegado: la cita no pertenece a su cuenta.');
+    }
 
     if (in_array($nuevoEstado, ['Confirmada', 'Cancelada'], true) && $idCita !== '') {
-        // Regla RF-02 / A-05: solo se puede confirmar si sigue Pendiente
         if ($nuevoEstado === 'Confirmada') {
+            // RF-02: solo se confirma si sigue Pendiente
             $stmt = $pdo->prepare("UPDATE citas SET estado = 'Confirmada' WHERE id_cita = ? AND estado = 'Pendiente'");
-            $stmt->execute([$idCita]);
         } else {
             // Al cancelar, el bloque queda libre para reprogramar (A-05)
             $stmt = $pdo->prepare("UPDATE citas SET estado = 'Cancelada' WHERE id_cita = ? AND estado != 'Cancelada'");
-            $stmt->execute([$idCita]);
         }
+        $stmt->execute([$idCita]);
     }
     header('Location: ' . $volver);
     exit;
