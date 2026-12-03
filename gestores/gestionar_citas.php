@@ -167,7 +167,7 @@ if (esCliente()) {
                     <select name="id_mascota" required>
                         <option value="">Seleccione una mascota...</option>
                         <?php foreach ($mascotas as $m): ?>
-                            <option value="<?= htmlspecialchars($m['id_mascota']) ?>">
+                            <option value="<?= htmlspecialchars($m['id_mascota']) ?>" <?= (($_POST['id_mascota'] ?? '') === $m['id_mascota'] || count($mascotas) === 1) ? 'selected' : '' ?>>
                                 <?= htmlspecialchars($m['nombre']) ?> (<?= htmlspecialchars($m['especie']) ?>) - Tutor: <?= htmlspecialchars($m['tutor_nombre']) ?>
                             </option>
                         <?php endforeach; ?>
@@ -186,7 +186,7 @@ if (esCliente()) {
                         <label>Tipo de Cita</label>
                         <select name="cita_tipo" required>
                             <?php foreach ($servicios as $s): ?>
-                                <option value="<?= htmlspecialchars($s['nombre_servicio']) ?>">
+                                <option value="<?= htmlspecialchars($s['nombre_servicio']) ?>" <?= ($_POST['cita_tipo'] ?? $_GET['servicio'] ?? '') === $s['nombre_servicio'] ? 'selected' : '' ?>>
                                     <?= htmlspecialchars($s['nombre_servicio']) ?> (<?= (int)$s['duracion_minutos'] ?> min)
                                 </option>
                             <?php endforeach; ?>
