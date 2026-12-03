@@ -4,9 +4,10 @@ require_once __DIR__ . '/db.php';
 
 $mensaje = '';
 $tipo = '';
-$v = ['nombre' => '', 'correo' => '', 'telefono' => '', 'nombre_mascota' => '', 'especie' => 'Perro'];
+$v = ['usuario' => '', 'nombre' => '', 'correo' => '', 'telefono' => '', 'nombre_mascota' => '', 'especie' => 'Perro'];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $v['usuario']        = strtolower(trim($_POST['usuario'] ?? ''));
     $v['nombre']         = trim($_POST['nombre'] ?? '');
     $v['correo']         = strtolower(trim($_POST['correo'] ?? ''));
     $v['telefono']       = trim($_POST['telefono'] ?? '');
@@ -22,6 +23,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $mensaje = 'Ingrese el nombre de su mascota.';
     } elseif (!in_array($v['especie'], ['Perro', 'Gato', 'Exótico'], true)) {
         $mensaje = 'Seleccione una especie válida.';
+    } elseif (!preg_match('/^[a-z][a-z0-9_]{3,19}$/', $v['usuario'])) {
+        $mensaje = 'El usuario debe tener de 4 a 20 caracteres: letras minúsculas, números o _, y comenzar con una letra (ej. ana123).';
+    } elseif (in_array($v['usuario'], ['admin', 'recepcion', 'root', 'administrador', 'veterinario'], true)) {
+        $mensaje = 'Ese nombre de usuario está reservado. Elija otro.';
     } elseif (!$consentimiento) {
         $mensaje = 'Debe aceptar las Políticas de Privacidad (Ley N° 21.719) para registrarse.';
     } elseif (!filter_var($v['correo'], FILTER_VALIDATE_EMAIL)) {
@@ -35,10 +40,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $s1 = $pdo->prepare('SELECT COUNT(*) FROM tutores WHERE LOWER(correo) = ?');
             $s1->execute([$v['correo']]);
             $s2 = $pdo->prepare('SELECT COUNT(*) FROM usuarios WHERE LOWER(usuario) = ?');
-            $s2->execute([$v['correo']]);
+            $s2->execute([$v['usuario']]);
 
-            if ((int)$s1->fetchColumn() > 0 || (int)$s2->fetchColumn() > 0) {
+            if ((int)$s1->fetchColumn() > 0) {
                 $mensaje = 'Este correo electrónico ya se encuentra registrado en VetAgenda.';
+            } elseif ((int)$s2->fetchColumn() > 0) {
+                $mensaje = 'Ese nombre de usuario ya está en uso. Pruebe con otro (ej. ' . $v['usuario'] . rand(10, 99) . ').';
             } else {
                 $ts        = (int)(microtime(true) * 1000);
                 $idTutor   = 'TUT-' . $ts;
@@ -49,8 +56,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ->execute([$idTutor, $v['nombre'], $v['correo'], $v['telefono'], date('Y-m-d H:i:s')]);
                 $pdo->prepare('INSERT INTO mascotas (id_mascota, id_tutor, nombre, especie) VALUES (?, ?, ?, ?)')
                     ->execute([$idMascota, $idTutor, $v['nombre_mascota'], $v['especie']]);
-                $pdo->prepare("INSERT INTO usuarios (usuario, clave, nombre, rol) VALUES (?, ?, ?, 'cliente')")
-                    ->execute([$v['correo'], password_hash($password, PASSWORD_DEFAULT), $v['nombre']]);
+                $pdo->prepare("INSERT INTO usuarios (usuario, clave, nombre, rol, id_tutor) VALUES (?, ?, ?, 'cliente', ?)")
+                    ->execute([$v['usuario'], password_hash($password, PASSWORD_DEFAULT), $v['nombre'], $idTutor]);
                 $idUsuario = $pdo->lastInsertId();
                 $pdo->commit();
 
@@ -108,6 +115,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <label for="nombre">Nombre completo</label>
                     <input type="text" id="nombre" name="nombre" required value="<?= htmlspecialchars($v['nombre']) ?>">
                 </div>
+                <div class="form-group">
+                    <label for="usuario">Nombre de usuario (para iniciar sesión)</label>
+                    <input type="text" id="usuario" name="usuario" required minlength="4" maxlength="20"
+                           pattern="[a-z][a-z0-9_]{3,19}" placeholder="Ej. ana123" autocapitalize="none"
+                           value="<?= htmlspecialchars($v['usuario']) ?>">
+                    <small style="color:#64748b;">4 a 20 caracteres: letras minúsculas, números o _. Ejemplo: ana123</small>
+                </div>
                 <div class="form-row">
                     <div class="form-group">
                         <label for="correo">Correo electrónico</label>
@@ -146,6 +160,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </form>
         </section>
     </main>
+    <script>
+    // Sugiere un usuario (primer nombre + 2 dígitos) al escribir el nombre
+    (function () {
+        var n = document.getElementById('nombre'), u = document.getElementById('usuario');
+        n.addEventListener('blur', function () {
+            if (u.value.trim() !== '') return;
+            var base = n.value.trim().split(/\s+/)[0].toLowerCase()
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, '');
+            if (base.length >= 2) u.value = base + (10 + Math.floor(Math.random() * 90));
+        });
+    })();
+    </script>
     <footer class="footer-legal">
         VetAgenda © 2026 · <a href="privacidad.php">Políticas de Privacidad (Ley N° 21.719)</a>
     </footer>
