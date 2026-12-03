@@ -61,7 +61,7 @@ $totalMascotas = (int)$pdo->query("SELECT COUNT(*) FROM mascotas")->fetchColumn(
             </a>
             <a class="card menu-card" href="reportes/historial_paciente.php">
                 <span class="tag">KAN-24 · FICHA</span>
-                <h3>Historial por Paciente</h3>
+                <h2>Historial por Paciente</h2>
                 <p>Consultar atenciones previas, servicios realizados y estado clínico por mascota.</p>
             </a>
         </div>
