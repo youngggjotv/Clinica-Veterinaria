@@ -45,11 +45,6 @@ $user = usuarioActual();
                 <h2>Reporte de Asistencia</h2>
                 <p>Resumen de citas confirmadas, pendientes y canceladas para seguimiento de no asistencia.</p>
             </a>
-            <a class="card menu-card" href="menu_principal.php">
-                <span class="tag">OPERACIÓN</span>
-                <h2>Ir al Panel de Recepción</h2>
-                <p>Acceder a tutores, agendamiento de citas y agenda diaria.</p>
-            </a>
         </div>
     </main>
 </body>
