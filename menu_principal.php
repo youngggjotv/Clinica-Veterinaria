@@ -59,8 +59,8 @@ $totalMascotas = (int)$pdo->query("SELECT COUNT(*) FROM mascotas")->fetchColumn(
                 <h2>Agenda Diaria por Veterinario</h2>
                 <p>Consultar citas por fecha y veterinario, confirmar asistencia o cancelar liberando horario.</p>
             </a>
-            <a href="reportes/historial_paciente.php" class="card" style="text-decoration:none;color:inherit;">
-                <span class="badge">KAN-24 · FICHA</span>
+            <a class="menu-card" href="reportes/historial_paciente.php">
+                <span class="tag">KAN-24 · FICHA</span>
                 <h3>Historial por Paciente</h3>
                 <p>Consultar atenciones previas, servicios realizados y estado clínico por mascota.</p>
             </a>
