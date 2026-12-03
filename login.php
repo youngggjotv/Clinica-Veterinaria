@@ -1,8 +1,12 @@
 <?php
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/veterinarios_lib.php';
 
 $error = '';
+
+// Garantiza la tabla de veterinarios y sus cuentas iniciales aunque db.php no se haya actualizado en el servidor
+try { asegurarEsquemaVeterinarios($pdo); } catch (Throwable $e) { error_log('VetAgenda login: ' . $e->getMessage()); }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $usuario = trim($_POST['usuario'] ?? '');
@@ -28,13 +32,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         $_SESSION['correo'] = $user['rol'] === 'cliente' ? $correoTutor : '';
 
-        if ($user['rol'] === 'cliente') {
-            header('Location: menu_cliente.php');
-        } elseif ($user['rol'] === 'admin') {
-            header('Location: menu_admin.php');
-        } else {
-            header('Location: menu_principal.php');
-        }
+        header('Location: ' . urlPanelPorRol($user['rol']));
         exit;
     }
     $error = 'Usuario o contraseña incorrectos.';
@@ -51,14 +49,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <body>
     <header class="topbar">
         <div class="topbar-inner">
-            <a class="brand" href="login.php">
+            <a class="brand" href="quienes_somos.php">
                 <img src="assets/logo.png" alt="Logo VetAgenda" class="brand-img">
                 <span class="brand-text">
                     <strong>VetAgenda</strong>
                     <small>Clínica Veterinaria</small>
                 </span>
             </a>
-            <p class="topbar-note">Acceso al Sistema</p>
+            <a href="quienes_somos.php" class="topbar-note" style="color:#fff; text-decoration:none;">← Volver al inicio</a>
         </div>
     </header>
 
