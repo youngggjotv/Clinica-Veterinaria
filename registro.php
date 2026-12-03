@@ -38,11 +38,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $colsTutores = $pdo->query("SHOW COLUMNS FROM tutores")->fetchAll(PDO::FETCH_COLUMN);
             $colCorreoTutor = in_array('correo', $colsTutores, true) ? 'correo' : 'email';
             $colConsent = in_array('consentimiento', $colsTutores, true) ? 'consentimiento' : 'consentimiento_datos';
-            $colPkTutor = in_array('id_tutor', $colsTutores, true) ? 'id_tutor' : 'id';
+            $pkTutorRow = $pdo->query("SHOW KEYS FROM tutores WHERE Key_name = 'PRIMARY'")->fetch(PDO::FETCH_ASSOC);
+            $colPkTutor = $pkTutorRow['Column_name'] ?? $colsTutores[0];
 
             $colsUsuarios = $pdo->query("SHOW COLUMNS FROM usuarios")->fetchAll(PDO::FETCH_COLUMN);
-            $colPkUser = in_array('id_usuario', $colsUsuarios, true) ? 'id_usuario' : 'id';
-            $colLoginUser = 'usuario';
+            $pkUserRow = $pdo->query("SHOW KEYS FROM usuarios WHERE Key_name = 'PRIMARY'")->fetch(PDO::FETCH_ASSOC);
+            $colPkUser = $pkUserRow['Column_name'] ?? $colsUsuarios[0];
             foreach (['usuario', 'correo', 'email', 'username'] as $candidata) {
                 if (in_array($candidata, $colsUsuarios, true)) {
                     $colLoginUser = $candidata;
@@ -60,7 +61,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $tieneNombreUser = in_array('nombre', $colsUsuarios, true);
 
             $colsMascotas = $pdo->query("SHOW COLUMNS FROM mascotas")->fetchAll(PDO::FETCH_COLUMN);
-            $colPkMascota = in_array('id_mascota', $colsMascotas, true) ? 'id_mascota' : 'id';
+            $pkMascotaRow = $pdo->query("SHOW KEYS FROM mascotas WHERE Key_name = 'PRIMARY'")->fetch(PDO::FETCH_ASSOC);
+            $colPkMascota = $pkMascotaRow['Column_name'] ?? $colsMascotas[0];
             $colFkTutor = in_array('id_tutor', $colsMascotas, true) ? 'id_tutor' : 'tutor_id';
 
             // 2. Verificar que no exista el correo/usuario
