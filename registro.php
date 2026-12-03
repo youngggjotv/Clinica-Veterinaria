@@ -198,3 +198,80 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 ?>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestor de Citas - VetAgenda</title>
+    <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a class="brand" href="../menu_principal.php">
+                <img src="../assets/logo.png" alt="Logo" class="brand-img">
+                <span class="brand-text"><strong>VetAgenda</strong><small>Gestor de Citas</small></span>
+            </a>
+            <a href="../menu_principal.php" class="topbar-note" style="color:#fff; text-decoration:none;">← Volver al Menú</a>
+        </div>
+    </header>
+
+    <main class="page" style="max-width: 640px;">
+        <section class="card">
+            <header class="card-head">
+                <span class="tag">KAN-19 · RF-01 · D-01</span>
+                <h2>Agendar nueva cita</h2>
+            </header>
+            <?php if ($mensaje): ?>
+                <p class="mensaje <?= $tipoMsg ?>"><?= htmlspecialchars($mensaje) ?></p>
+            <?php endif; ?>
+            <form method="POST">
+                <div class="form-group">
+                    <label>Mascota (Paciente)</label>
+                    <select name="id_mascota" required>
+                        <option value="">Seleccione una mascota...</option>
+                        <?php foreach ($mascotas as $m): ?>
+                            <option value="<?= htmlspecialchars($m['id_mascota']) ?>">
+                                <?= htmlspecialchars($m['nombre']) ?> (<?= htmlspecialchars($m['especie']) ?>) - Tutor: <?= htmlspecialchars($m['tutor_nombre']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Veterinario/a</label>
+                        <select name="id_veterinario" required>
+                            <?php foreach ($VETERINARIOS as $idV => $nomV): ?>
+                                <option value="<?= htmlspecialchars($idV) ?>"><?= htmlspecialchars($nomV) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Tipo de Cita</label>
+                        <select name="cita_tipo" required>
+                            <?php foreach ($servicios as $s): ?>
+                                <option value="<?= htmlspecialchars($s['nombre_servicio']) ?>">
+                                    <?= htmlspecialchars($s['nombre_servicio']) ?> (<?= (int)$s['duracion_minutos'] ?> min)
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Fecha</label>
+                        <input type="date" name="fecha" value="<?= date('Y-m-d') ?>" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Hora de inicio</label>
+                        <input type="time" name="hora" value="10:00" min="09:00" max="17:30" required>
+                    </div>
+                </div>
+                <p class="hint">La hora de término se calcula automáticamente según la duración del servicio (D-01) y el sistema rechaza solapamientos (RF-01).</p>
+                <button type="submit" class="btn btn-primary">Generar Cita</button>
+            </form>
+        </section>
+    </main>
+</body>
+</html>
