@@ -32,6 +32,38 @@ function esCliente(): bool {
     return ($_SESSION['rol'] ?? '') === 'cliente';
 }
 
+function esVeterinario(): bool {
+    return ($_SESSION['rol'] ?? '') === 'veterinario';
+}
+
+// Página de inicio de cada rol. $prefijo permite usarla desde subcarpetas (p. ej. '../')
+function urlPanelPorRol(string $rol, string $prefijo = ''): string {
+    return $prefijo . match ($rol) {
+        'cliente'      => 'menu_cliente.php',
+        'admin'        => 'menu_admin.php',
+        'veterinario'  => 'menu_veterinario.php',
+        'recepcionista'=> 'menu_principal.php',
+        default        => 'login.php',
+    };
+}
+
+// ---- Protección CSRF para los formularios nuevos ----
+function csrfToken(): string {
+    if (empty($_SESSION['csrf'])) {
+        $_SESSION['csrf'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf'];
+}
+
+function csrfCampo(): string {
+    return '<input type="hidden" name="csrf" value="' . htmlspecialchars(csrfToken()) . '">';
+}
+
+function csrfValido(): bool {
+    $enviado = $_POST['csrf'] ?? '';
+    return is_string($enviado) && $enviado !== '' && hash_equals($_SESSION['csrf'] ?? '', $enviado);
+}
+
 // Solo acepta rutas internas del sitio (evita open redirect)
 function rutaInterna(string $url, string $porDefecto): string {
     if ($url !== '' && $url[0] === '/' && !str_starts_with($url, '//')
