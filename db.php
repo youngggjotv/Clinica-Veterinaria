@@ -27,7 +27,8 @@ try {
             usuario VARCHAR(120) UNIQUE NOT NULL,
             clave VARCHAR(255) NOT NULL,
             nombre VARCHAR(100) NOT NULL,
-            rol VARCHAR(30) NOT NULL
+            rol VARCHAR(30) NOT NULL,
+            id_tutor VARCHAR(40) NULL
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
         CREATE TABLE IF NOT EXISTS tutores (
@@ -74,6 +75,14 @@ try {
             FOREIGN KEY (id_cita) REFERENCES citas(id_cita) ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
     ");
+
+    // Migración: vincular cada cuenta de tutor con su ficha (así el usuario ya no depende del correo)
+    if (!$pdo->query("SHOW COLUMNS FROM usuarios LIKE 'id_tutor'")->fetch()) {
+        $pdo->exec("ALTER TABLE usuarios ADD COLUMN id_tutor VARCHAR(40) NULL");
+        // Cuentas antiguas: su usuario era el correo del tutor
+        $pdo->exec("UPDATE usuarios u JOIN tutores t ON LOWER(t.correo) = LOWER(u.usuario)
+                    SET u.id_tutor = t.id_tutor WHERE u.rol = 'cliente' AND u.id_tutor IS NULL");
+    }
 
     // Cuentas de staff: solo si se definieron claves en db_config.php y la cuenta no existe
     $semillas = [
