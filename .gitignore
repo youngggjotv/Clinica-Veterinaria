@@ -3,3 +3,4 @@ vetagenda.sqlite
 .vscode/
 .DS_Store
 Thumbs.db
+db_config.php
