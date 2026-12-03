@@ -1,3 +1,3 @@
 <?php
-header('Location: login.php');
+header('Location: quienes_somos.php');
 exit;
