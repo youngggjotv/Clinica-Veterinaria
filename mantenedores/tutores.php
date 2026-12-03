@@ -58,7 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $correoTutor = $stmtCorreo->fetchColumn();
         $pdo->beginTransaction();
         if ($correoTutor) {
-            $pdo->prepare("DELETE FROM usuarios WHERE rol = 'cliente' AND LOWER(usuario) = LOWER(?)")->execute([$correoTutor]);
+            $pdo->prepare("DELETE FROM usuarios WHERE rol = 'cliente' AND (id_tutor = ? OR LOWER(usuario) = LOWER(?))")->execute([$idEliminar, $correoTutor]);
         }
         $pdo->prepare('DELETE FROM tutores WHERE id_tutor = ?')->execute([$idEliminar]);
         $pdo->commit();
@@ -87,8 +87,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $pdo->beginTransaction();
             $pdo->prepare('UPDATE tutores SET correo = ?, telefono = ? WHERE id_tutor = ?')->execute([$nuevoMail, $nuevoFono, $idEditar]);
-            // El correo es también el usuario de acceso del tutor: se mantiene vinculado
-            $pdo->prepare("UPDATE usuarios SET usuario = ? WHERE rol = 'cliente' AND LOWER(usuario) = LOWER(?)")->execute([$nuevoMail, $correoActual]);
             $pdo->commit();
             $mensaje = 'RNF-01: Datos de contacto del tutor actualizados correctamente.';
             $tipoMsg = 'success';
