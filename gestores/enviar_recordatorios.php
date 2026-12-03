@@ -1,54 +1,60 @@
 <?php
-require_once '../auth.php';
-require_once '../db.php';
+require_once __DIR__ . '/../auth.php';
+require_once __DIR__ . '/../db.php';
+requerirLogin(['recepcionista', 'admin']);
 
 $enviados = 0;
 $detalles = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // Busca citas pendientes de las próximas 24-48 horas sin recordatorio enviado
-    $stmt = $pdo->query("
-        SELECT c.id_cita, c.fecha_hora_inicio, m.nombre AS mascota, t.nombre AS tutor, t.correo, s.nombre_servicio
+    // Citas Pendientes que ocurren en las próximas 24 horas y aún sin recordatorio enviado
+    $desde = date('Y-m-d\TH:i');
+    $hasta = date('Y-m-d\TH:i', strtotime('+24 hours'));
+
+    $stmt = $pdo->prepare("
+        SELECT c.id_cita, c.fecha_hora_inicio, c.tipo, m.nombre AS mascota, t.nombre AS tutor, t.correo
         FROM citas c
         JOIN mascotas m ON c.id_mascota = m.id_mascota
         JOIN tutores t ON m.id_tutor = t.id_tutor
-        LEFT JOIN servicios s ON c.id_servicio = s.id_servicio
-        LEFT JOIN recordatorios r ON c.id_cita = r.id_cita
+        LEFT JOIN recordatorios r ON r.id_cita = c.id_cita AND r.estado_envio = 'Enviado'
         WHERE c.estado = 'Pendiente'
           AND r.id_recordatorio IS NULL
-          AND c.fecha_hora_inicio >= NOW()
+          AND c.fecha_hora_inicio >= ? AND c.fecha_hora_inicio <= ?
     ");
+    $stmt->execute([$desde, $hasta]);
     $pendientes = $stmt->fetchAll();
 
-    $baseUrl = (isset($_SERVER['HTTPS']) ? 'https://' : 'http://') . $_SERVER['HTTP_HOST'] . dirname(dirname($_SERVER['SCRIPT_NAME']));
+    $esquema = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https://' : 'http://';
+    // Este script vive en /gestores/, igual que confirmar_cita_correo.php
+    $baseUrl = $esquema . $_SERVER['HTTP_HOST'] . rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
 
     foreach ($pendientes as $p) {
         $token = bin2hex(random_bytes(16));
-        $linkConfirmar = $baseUrl . "/confirmar_cita_correo.php?token={$token}&accion=confirmar";
-        $linkCancelar  = $baseUrl . "/confirmar_cita_correo.php?token={$token}&accion=cancelar";
+        $enlace = $baseUrl . '/confirmar_cita_correo.php?token=' . $token;
 
-        $asunto = "Recordatorio de cita veterinaria - " . $p['mascota'];
+        $asunto = 'Recordatorio de cita veterinaria - ' . $p['mascota'];
         $cuerpo = "Hola {$p['tutor']},\n\n"
-                . "Le recordamos su cita para {$p['mascota']} ({$p['nombre_servicio']}) el día "
+                . "Le recordamos su cita para {$p['mascota']} ({$p['tipo']}) el día "
                 . date('d/m/Y a las H:i', strtotime($p['fecha_hora_inicio'])) . ".\n\n"
-                . "Confirmar asistencia: {$linkConfirmar}\n"
-                . "Cancelar y liberar hora: {$linkCancelar}\n\n"
+                . "Para confirmar o cancelar su asistencia ingrese aquí:\n{$enlace}\n\n"
                 . "Atentamente, Clínica VetAgenda.";
         $headers = "From: no-reply@vetagenda.ct.ws\r\nContent-Type: text/plain; charset=UTF-8";
 
         $ok = @mail($p['correo'], $asunto, $cuerpo, $headers);
-        $estadoEnvio = $ok ? 'Enviado' : 'Registrado (Local)';
+        $estadoEnvio = $ok ? 'Enviado' : 'Fallido';
 
-        $ins = $pdo->prepare("INSERT INTO recordatorios (id_cita, fecha_envio, estado_envio, enlace, token) VALUES (?, NOW(), ?, ?, ?)");
-        $ins->execute([$p['id_cita'], $estadoEnvio, $linkConfirmar, $token]);
+        // Si había un intento fallido previo, se reemplaza para permitir el reintento
+        $pdo->prepare("DELETE FROM recordatorios WHERE id_cita = ? AND estado_envio != 'Enviado'")->execute([$p['id_cita']]);
+        $pdo->prepare("INSERT INTO recordatorios (id_cita, fecha_envio, estado_envio, enlace, token) VALUES (?, NOW(), ?, ?, ?)")
+            ->execute([$p['id_cita'], $estadoEnvio, $enlace, $token]);
 
         $enviados++;
         $detalles[] = [
-            'tutor' => $p['tutor'],
-            'correo' => $p['correo'],
+            'tutor'   => $p['tutor'],
+            'correo'  => $p['correo'],
             'mascota' => $p['mascota'],
-            'confirmar' => $linkConfirmar,
-            'cancelar' => $linkCancelar
+            'estado'  => $estadoEnvio,
+            'enlace'  => $enlace,
         ];
     }
 }
@@ -73,12 +79,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </form>
 
         <?php if ($_SERVER['REQUEST_METHOD'] === 'POST'): ?>
-            <div class="alert alert-success" style="margin-top:1.2rem;">Se procesaron <strong><?= $enviados ?></strong> recordatorios.</div>
+            <div class="alert alert-success" style="margin-top:1.2rem;">Se procesaron <strong><?= $enviados ?></strong> recordatorios (citas pendientes de las próximas 24 h).</div>
             <?php foreach ($detalles as $d): ?>
                 <div style="border:1px solid #e2e8f0;padding:1rem;border-radius:10px;margin-bottom:0.8rem;font-size:0.9rem;">
                     <strong><?= htmlspecialchars($d['tutor']) ?></strong> (<?= htmlspecialchars($d['correo']) ?>) — Paciente: <?= htmlspecialchars($d['mascota']) ?><br>
-                    Enlace probar confirmación: <a href="<?= htmlspecialchars($d['confirmar']) ?>" target="_blank">Confirmar cita</a> |
-                    <a href="<?= htmlspecialchars($d['cancelar']) ?>" target="_blank" style="color:#dc2626;">Cancelar cita</a>
+                    Estado: <strong><?= htmlspecialchars($d['estado']) ?></strong> |
+                    <a href="<?= htmlspecialchars($d['enlace']) ?>" target="_blank">Probar enlace del tutor</a><br>
                 </div>
             <?php endforeach; ?>
         <?php endif; ?>
