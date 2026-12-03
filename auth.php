@@ -1,5 +1,10 @@
 <?php
 if (session_status() === PHP_SESSION_NONE) {
+    session_set_cookie_params([
+        'httponly' => true,
+        'samesite' => 'Lax',
+        'secure'   => !empty($_SERVER['HTTPS']),
+    ]);
     session_start();
 }
 
@@ -20,4 +25,38 @@ function usuarioActual(): array {
         'nombre' => $_SESSION['nombre'] ?? 'Invitado',
         'rol'    => $_SESSION['rol'] ?? '',
     ];
+}
+
+function esCliente(): bool {
+    return ($_SESSION['rol'] ?? '') === 'cliente';
+}
+
+// Solo acepta rutas internas del sitio (evita open redirect)
+function rutaInterna(string $url, string $porDefecto): string {
+    if ($url !== '' && $url[0] === '/' && !str_starts_with($url, '//')
+        && !str_contains($url, '\\') && !preg_match('/[\r\n]/', $url)) {
+        return $url;
+    }
+    return $porDefecto;
+}
+
+// ¿La mascota pertenece al tutor que inició sesión?
+function mascotaEsDelCliente(PDO $pdo, string $idMascota): bool {
+    $correo = strtolower($_SESSION['correo'] ?? '');
+    if ($correo === '') return false;
+    $st = $pdo->prepare('SELECT COUNT(*) FROM mascotas m JOIN tutores t ON m.id_tutor = t.id_tutor
+                         WHERE m.id_mascota = ? AND LOWER(t.correo) = ?');
+    $st->execute([$idMascota, $correo]);
+    return (int)$st->fetchColumn() > 0;
+}
+
+// ¿La cita pertenece al tutor que inició sesión?
+function citaEsDelCliente(PDO $pdo, string $idCita): bool {
+    $correo = strtolower($_SESSION['correo'] ?? '');
+    if ($correo === '') return false;
+    $st = $pdo->prepare('SELECT COUNT(*) FROM citas c JOIN mascotas m ON c.id_mascota = m.id_mascota
+                         JOIN tutores t ON m.id_tutor = t.id_tutor
+                         WHERE c.id_cita = ? AND LOWER(t.correo) = ?');
+    $st->execute([$idCita, $correo]);
+    return (int)$st->fetchColumn() > 0;
 }
